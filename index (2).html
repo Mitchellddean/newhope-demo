@@ -1,0 +1,2017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Hope OS — Ministry Operating System (Prototype v2)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: { 900: '#0F172A', 800: '#1E293B', 700: '#334155' }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    button, a, select, input { touch-action: manipulation; }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #printable-roll-sheet, #printable-roll-sheet * { visibility: visible !important; }
+      #printable-roll-sheet {
+        position: fixed !important; left: 0 !important; top: 0 !important;
+        width: 100% !important; margin: 0 !important; padding: 16px !important;
+        box-shadow: none !important; border: none !important; background: white !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Top Status Strip -->
+  <div class="bg-[#0F172A] text-slate-200 text-[11px] sm:text-xs py-1.5 px-3 sm:px-4 flex items-center justify-between gap-2 sticky top-0 z-40 border-b border-slate-800">
+    <div class="flex items-center gap-2 truncate">
+      <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold border border-indigo-400/30 shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        Interactive Prototype v2
+      </span>
+      <span class="text-slate-300 truncate">Powered by Real Dec 2026–Jan 2027 New Hope Data</span>
+    </div>
+    <span class="hidden md:inline-flex items-center gap-1.5 text-emerald-400 font-mono text-[11px] shrink-0">
+      <i data-lucide="zap" class="w-3 h-3"></i> Query Speed: 11ms (Indexed SQL)
+    </span>
+  </div>
+
+  <div class="flex min-h-[calc(100vh-31px)]">
+    <!-- Desktop Deep Navy Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:top-[31px] bg-[#0F172A] text-slate-200 z-30 border-r border-slate-800">
+      <div class="p-5 border-b border-slate-800/80">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-950/50">
+            <i data-lucide="church" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-white leading-tight text-sm tracking-tight">New Hope OS</h1>
+            <p class="text-[11px] text-slate-400 font-medium">Ministry Operating System</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto" id="desktop-nav"></nav>
+
+      <div class="p-4 border-t border-slate-800/80 bg-slate-900/50">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 font-bold text-xs flex items-center justify-center">ZB</div>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-white truncate">Zak Begle</p>
+            <p class="text-[11px] text-slate-400 truncate">Thu, Dec 10, 2026</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 lg:pl-64 pb-24 lg:pb-12 w-full max-w-full overflow-x-hidden">
+      <div class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-6" id="main-view"></div>
+    </main>
+  </div>
+
+  <!-- Mobile Sticky Bottom Navigation (6 Tabs) -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-[#0F172A]/95 backdrop-blur-md border-t border-slate-800 z-40 px-1 py-1.5 shadow-[0_-4px_16px_rgba(15,23,42,0.2)]" id="mobile-nav"></nav>
+
+  <!-- Modal Root -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 overflow-y-auto"></div>
+
+  <!-- Toast Root -->
+  <div id="toast-root" class="fixed bottom-20 lg:bottom-6 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. REAL NEW HOPE DATA & DETERMINISTIC SEEDING
+    // =========================================================================
+    const SUNDAYS = ['Oct 4','Oct 11','Oct 18','Oct 25','Nov 1','Nov 8','Nov 15','Nov 22','Nov 29','Dec 6'];
+
+    const CLASSROOMS = [
+      { id: 'eb_ms', hour: 'Early Bird Special (10:00–11:10 AM)', shortHour: 'Early Bird', name: 'Early Bird — Middle School', lead: 'Rina King', team: "Harrington's, Mckenna's, Owens'", email: 'rina.king@newhope.church', status: 'saved', digestSentAt: null },
+      { id: 'eb_910', hour: 'Early Bird Special (10:00–11:10 AM)', shortHour: 'Early Bird', name: 'Early Bird — 9th & 10th', lead: 'Stan Hall', team: "Rigaud's, Dees', Ann", email: 'stan.hall@newhope.church', status: 'saved', digestSentAt: null },
+      { id: 'eb_1112', hour: 'Early Bird Special (10:00–11:10 AM)', shortHour: 'Early Bird', name: 'Early Bird — 11th & 12th', lead: "Bonner's", team: "Gillam's, Fletcher, Kiari, Jenny", email: 'bonners@newhope.church', status: 'needs_review', digestSentAt: null },
+      { id: 'r2_ms', hour: '2nd Round (11:15 AM–12:25 PM)', shortHour: '2nd Round', name: '2nd Round — Middle School', lead: 'Brandon Elliott', team: 'Terri, Eddie', email: 'brandon.elliott@newhope.church', status: 'saved', digestSentAt: null },
+      { id: 'r2_910', hour: '2nd Round (11:15 AM–12:25 PM)', shortHour: '2nd Round', name: '2nd Round — 9th & 10th', lead: "Pointevient's", team: 'NEED HELP', email: 'pointevients@newhope.church', status: 'saved', digestSentAt: null },
+      { id: 'r2_1112', hour: '2nd Round (11:15 AM–12:25 PM)', shortHour: '2nd Round', name: '2nd Round — 11th & 12th', lead: 'Tony Plunkett', team: "Woodward's, Craig, Meg, NEED HELP", email: 'tony.plunkett@newhope.church', status: 'saved', digestSentAt: null }
+    ];
+
+    let seed = 8842;
+    function rand() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+
+    const FIRST_NAMES = [
+      'Ethan','Olivia','Liam','Sophia','Mason','Mia','Lucas','Amelia','Aiden','Harper',
+      'Jackson','Evelyn','Logan','Abigail','Carter','Ella','Owen','Scarlett','Wyatt','Grace',
+      'Jack','Chloe','Luke','Victoria','Gabriel','Riley','Isaac','Aria','Julian','Lily',
+      'Levi','Aubrey','Mateo','Zoey','Anthony','Penelope','Jaxon','Layla','Lincoln','Nora',
+      'Joshua','Camila','Christopher','Hannah','Andrew','Addison','Theodore','Eleanor','Caleb','Natalie',
+      'Ryan','Luna','Asher','Savannah','Nathan','Brooklyn','Thomas','Leah','Leo','Zoe',
+      'Isaiah','Stella','Charles','Hazel','Josiah','Ellie','Hudson','Paisley','Christian','Audrey',
+      'Hunter','Skylar','Connor','Violet','Eli','Claire','Ezra','Bella','Aaron','Aurora'
+    ];
+    const LAST_NAMES = [
+      'Anderson','Baker','Bennett','Brooks','Campbell','Carter','Clark','Collins','Cook','Cooper',
+      'Cox','Davis','Edwards','Evans','Foster','Gray','Green','Hall','Harris','Hayes',
+      'Henderson','Hill','Howard','Hughes','Jackson','James','Jenkins','Johnson','Jones','Kelly',
+      'King','Lee','Lewis','Long','Martin','Miller','Mitchell','Moore','Morgan','Morris',
+      'Murphy','Nelson','Parker','Patel','Perry','Peterson','Phillips','Powell','Price','Reed',
+      'Richardson','Roberts','Robinson','Rogers','Ross','Russell','Sanders','Scott','Simmons','Smith',
+      'Stewart','Sullivan','Taylor','Thomas','Thompson','Turner','Walker','Ward','Watson','White','Williams','Wilson'
+    ];
+    const PARENT_FIRST = [
+      'Jennifer','Michael','Jessica','David','Ashley','Christopher','Amanda','Matthew','Sarah','Joshua',
+      'Stephanie','Andrew','Nicole','Daniel','Heather','Ryan','Melissa','Jason','Michelle','Justin',
+      'Kimberly','Brandon','Rebecca','Jonathan','Laura','Brian','Rachel','Kevin','Amy','Eric'
+    ];
+    const AREA_CODES = ['770','404','678'];
+    function makePhone(n) {
+      return `${AREA_CODES[n % 3]}-555-${String(1100 + ((n * 41) % 8800)).padStart(4, '0')}`;
+    }
+
+    function makePattern(type) {
+      if (type === 'high') return SUNDAYS.map(() => rand() > 0.14);
+      if (type === 'solid') {
+        const a = Array(10).fill(false); const t = rand() > 0.5 ? 7 : 6;
+        while (a.filter(Boolean).length < t) a[Math.floor(rand() * 10)] = true;
+        return a;
+      }
+      if (type === 'yellow') {
+        const a = Array(10).fill(false);
+        while (a.filter(Boolean).length < 5) a[Math.floor(rand() * 10)] = true;
+        return a;
+      }
+      if (type === 'orange') {
+        const a = Array(10).fill(false);
+        while (a.filter(Boolean).length < 4) a[Math.floor(rand() * 10)] = true;
+        return a;
+      }
+      if (type === 'red') {
+        const a = Array(10).fill(false); const t = Math.floor(rand() * 3) + 1;
+        while (a.filter(Boolean).length < t) a[Math.floor(rand() * 10)] = true;
+        a[8] = false; a[9] = false; return a;
+      }
+      return [false,false,false,false,false,false,false,false,true,true];
+    }
+
+    function buildStudents() {
+      const list = [];
+      let id = 1;
+      const add = (o) => list.push({ id: `stu_${id++}`, aliases: [], status: 'regular', firstSeenDate: '2026-08-16', potentialLeader: false, ...o });
+
+      // Sibling Pair 1 (Noah in Early Bird MS, Chloe in Early Bird 9th & 10th)
+      add({ name: 'Noah Turner', classroomId: 'eb_ms', parentName: 'Sarah Turner', parentPhone: '770-555-0148', status: 'new', firstSeenDate: '2026-11-29', attendance: [false,false,false,false,false,false,false,false,true,true] });
+      add({ name: 'Chloe Turner', classroomId: 'eb_910', parentName: 'Sarah Turner', parentPhone: '770-555-0148', status: 'new', firstSeenDate: '2026-11-29', attendance: [false,false,false,false,false,false,false,false,true,true] });
+
+      // Sibling Pair 2 (Zakiya & Zelia Listenbee)
+      add({ name: 'Zakiya Listenbee', classroomId: 'eb_1112', parentName: 'Marcus Listenbee', parentPhone: '404-555-0288', attendance: [true,true,true,true,true,true,false,true,true,false] });
+      add({ name: 'Zelia Listenbee', classroomId: 'eb_910', parentName: 'Marcus Listenbee', parentPhone: '404-555-0288', attendance: [true,true,true,false,true,true,true,true,true,true] });
+
+      // Key Demo Students in Early Bird — 11th & 12th (eb_1112)
+      add({ name: 'Emma Davis', classroomId: 'eb_1112', parentName: 'Jennifer Davis', parentPhone: '770-555-0214', attendance: [true,true,true,true,false,true,true,true,true,false] });
+      add({ name: 'Emma Carter', classroomId: 'eb_1112', parentName: 'Brian Carter', parentPhone: '404-555-0291', attendance: [true,false,true,true,true,true,false,true,true,false] });
+      add({ name: 'Michael Johnson', classroomId: 'eb_1112', parentName: 'David Johnson', parentPhone: '678-555-0342', attendance: [true,true,false,true,true,true,true,false,true,false] });
+
+      // Real Student Leadership Roster Names seeded across rooms
+      const realLeaders = [
+        { name: 'Aubrey Railey', room: 'eb_1112', att: [true,true,true,true,true,true,true,true,true,false] },
+        { name: 'Tyler Wilkins', room: 'eb_1112', att: [true,true,true,false,true,true,true,true,true,false] },
+        { name: 'Elianny Montano', room: 'eb_1112', att: [true,true,true,true,true,false,true,true,true,false] },
+        { name: 'Parker Boynton', room: 'r2_1112', att: [true,true,true,true,true,true,true,true,true,true] },
+        { name: 'Blaise Bridgman', room: 'r2_1112', att: [true,true,true,true,false,true,true,true,true,true] },
+        { name: 'Ivy Roby', room: 'r2_1112', att: [true,true,true,true,true,true,true,false,true,true] },
+        { name: 'Beckett Thomas', room: 'r2_1112', att: [true,true,true,true,true,true,true,true,true,true] },
+        { name: 'Trey Brooks', room: 'eb_1112', att: [true,true,false,true,true,true,true,true,true,false] },
+        { name: 'Annie Phillips', room: 'eb_910', att: [true,true,true,true,true,true,true,true,true,true] },
+        { name: 'Ben Retty', room: 'eb_910', att: [true,true,true,true,false,true,true,true,true,true] },
+        { name: 'Makenna Morrow', room: 'r2_910', att: [true,true,true,true,true,true,true,true,true,true], potentialLeader: true },
+        { name: 'Ellie Shell', room: 'r2_910', att: [true,true,true,false,true,true,true,true,true,true], potentialLeader: true },
+        { name: 'Ellie Wessels', room: 'eb_910', att: [true,true,true,true,true,true,false,true,true,true] },
+        { name: 'Ben Cuneo', room: 'r2_910', att: [true,true,false,true,true,true,true,true,true,true] },
+        { name: 'Felicia Genovese', room: 'eb_910', att: [true,true,true,true,true,true,true,true,false,true] },
+        { name: 'Davis Cape', room: 'r2_910', att: [true,true,true,true,true,false,true,true,true,true], potentialLeader: true },
+        // Slipping students in 11th & 12th for realistic reports
+        { name: 'Tyler Morales', room: 'eb_1112', att: [true,true,false,false,false,false,false,false,false,false] },
+        { name: 'Hannah Price', room: 'eb_1112', att: [true,false,true,false,false,true,false,false,false,false] },
+        { name: 'Dylan Cooper', room: 'r2_1112', att: [true,true,false,true,false,true,false,false,false,false] },
+        { name: 'Madison Ward', room: 'r2_1112', att: [true,false,true,true,false,true,true,false,false,false] }
+      ];
+      realLeaders.forEach((rl, i) => {
+        const ln = rl.name.split(' ')[1] || 'Smith';
+        add({
+          name: rl.name, classroomId: rl.room,
+          parentName: `${PARENT_FIRST[(i * 3) % PARENT_FIRST.length]} ${ln}`,
+          parentPhone: makePhone(300 + i),
+          potentialLeader: !!rl.potentialLeader,
+          attendance: rl.att
+        });
+      });
+
+      // Fill each of the 6 rooms to ~25-26 students (total ~152)
+      const targets = { eb_ms: 26, eb_910: 25, eb_1112: 26, r2_ms: 25, r2_910: 25, r2_1112: 25 };
+      let idx = 0;
+      CLASSROOMS.forEach((room, rIdx) => {
+        const cur = list.filter(s => s.classroomId === room.id).length;
+        for (let i = 0; i < targets[room.id] - cur; i++) {
+          const fn = FIRST_NAMES[(idx + rIdx * 5) % FIRST_NAMES.length];
+          const ln = LAST_NAMES[(idx * 3 + rIdx * 7) % LAST_NAMES.length];
+          const pf = PARENT_FIRST[(idx + i) % PARENT_FIRST.length];
+          idx++;
+          const r = rand();
+          let profile = 'high';
+          if (r > 0.96) profile = 'new';
+          else if (r > 0.90) profile = 'red';
+          else if (r > 0.84) profile = 'orange';
+          else if (r > 0.77) profile = 'yellow';
+          else if (r > 0.62) profile = 'solid';
+          add({
+            name: `${fn} ${ln}`, classroomId: room.id,
+            parentName: `${pf} ${ln}`, parentPhone: makePhone(id),
+            status: profile === 'new' ? 'new' : 'regular',
+            firstSeenDate: profile === 'new' ? '2026-11-29' : '2026-08-16',
+            attendance: makePattern(profile)
+          });
+        }
+      });
+      return list;
+    }
+
+    // Real December 2026 & January 2027 New Hope Calendar Events + 2 Pending Requests
+    const INITIAL_EVENTS = [
+      { id: 'ev1', date: '2026-12-01', name: 'Together Strong', start: '10:00am', end: '12:00pm', room: 'Room 102', owner: 'Vickie / Ellis', status: 'approved', promo: false },
+      { id: 'ev2', date: '2026-12-01', name: 'Band Rehearsal & Choir Practice', start: '7:00pm', end: '8:00pm', room: "Starr's Mill Hall / Student Aud", owner: 'Carol / Zeke', status: 'approved', promo: false },
+      { id: 'ev3', date: '2026-12-02', name: '5th Grade Hangout', start: '5:00pm', end: '9:00pm', room: 'Kids Warehouse', owner: 'Heather / Kerry', status: 'approved', promo: false },
+      { id: 'ev4', date: '2026-12-02', name: 'Students Unite', start: '6:00pm', end: '8:00pm', room: 'Student Auditorium', owner: 'Rina / Alex', status: 'approved', promo: false },
+      { id: 'ev5', date: '2026-12-03', name: "Women's - Names of God", start: '9:30am', end: '11:30am', room: 'Room 102', owner: 'Vickie / Ellis', status: 'approved', promo: false },
+      { id: 'ev6', date: '2026-12-03', name: 'Ferencz FG Christmas Party', start: '11:00am', end: '3:00pm', room: 'Kids Warehouse', owner: 'Marion / Ellis', status: 'approved', promo: false },
+      { id: 'ev7', date: '2026-12-06', name: 'Sunday Services / Family Groups (Budget Vote)', start: '7:00am', end: '12:30pm', room: 'Whole Church', owner: 'Carol / Zeke', status: 'approved', promo: false },
+      { id: 'ev8', date: '2026-12-06', name: 'Christmas Store Set-Up', start: '1:00pm', end: '6:00pm', room: "Starr's Mill Hall", owner: 'Vickie / Rich', status: 'approved', promo: false },
+      { id: 'ev9', date: '2026-12-06', name: 'Visitation', start: '4:00pm', end: '5:00pm', room: 'Lobby', owner: 'Vickie / Ellis', status: 'approved', promo: false },
+      { id: 'ev10', date: '2026-12-08', name: 'Staff Christmas Party', start: '11:30am', end: '1:30pm', room: 'Kids Warehouse', owner: 'Vickie', status: 'approved', promo: false },
+      { id: 'ev11', date: '2026-12-09', name: 'Students Unite Christmas Party', start: '5:30pm', end: '9:30pm', room: 'Offsite', owner: 'Rina / Alex', status: 'approved', promo: true },
+      { id: 'ev12', date: '2026-12-11', name: 'Christmas Store (Day 1)', start: '9:00am', end: '9:30pm', room: 'Whole Church', owner: 'Vickie / Rich', status: 'approved', promo: true },
+      { id: 'ev13', date: '2026-12-12', name: 'Christmas Store (Day 2)', start: '8:00am', end: '5:30pm', room: 'Whole Church', owner: 'Vickie / Rich', status: 'approved', promo: false },
+      { id: 'ev14', date: '2026-12-13', name: 'Christmas Hymns Sing', start: '5:00pm', end: '6:00pm', room: "Starr's Mill Hall", owner: 'Carol / Zeke', status: 'approved', promo: true },
+      { id: 'ev15', date: '2026-12-15', name: 'Pressing On 60+ Adult Luncheon', start: '11:30am', end: '1:30pm', room: "Starr's Mill Hall", owner: 'Vickie / Ellis', status: 'approved', promo: true },
+      { id: 'ev16', date: '2026-12-15', name: 'Staff Chapel', start: '11:15am', end: '12:00pm', room: 'Room 115', owner: 'Marion / Rich', status: 'approved', promo: false },
+      { id: 'ev17', date: '2026-12-16', name: 'Students Unite', start: '6:00pm', end: '8:00pm', room: 'Student Auditorium', owner: 'Rina / Alex', status: 'approved', promo: false },
+      { id: 'ev18', date: '2026-12-17', name: 'Weekday Christmas Program', start: '11:15am', end: '1:00pm', room: "Starr's Mill Hall", owner: 'Manda / Kerry', status: 'approved', promo: true },
+      { id: 'ev19', date: '2026-12-18', name: 'Student Winter Ice Skating Night', start: '6:00pm', end: '9:00pm', room: 'Offsite', owner: 'Alex (Req: Zak Begle)', status: 'pending', promo: true },
+      { id: 'ev20', date: '2026-12-19', name: 'Hispanic Christmas Dinner', start: '5:00pm', end: '9:00pm', room: "Old Starr's Mill", owner: 'Edgar / Ellis', status: 'approved', promo: true },
+      { id: 'ev21', date: '2026-12-20', name: 'Sunday Services (Adult Choir) & Huddleston Party', start: '7:00am', end: '6:00pm', room: 'Whole Church / Room 102', owner: 'Carol / Vickie', status: 'approved', promo: false },
+      { id: 'ev22', date: '2026-12-23', name: 'Candlelight Service (Communion)', start: '6:30pm', end: '7:30pm', room: "Starr's Mill Hall", owner: 'Carol / Zeke', status: 'approved', promo: true },
+      { id: 'ev23', date: '2026-12-24', name: 'Candlelight Service (Christmas Eve)', start: '3:00pm', end: '4:00pm', room: "Starr's Mill Hall", owner: 'Carol / Zeke', status: 'approved', promo: true },
+      { id: 'ev24', date: '2026-12-27', name: 'Sunday Services — Baptism Sunday', start: '7:00am', end: '12:30pm', room: 'Whole Church', owner: 'Carol / Zeke', status: 'approved', promo: true },
+      { id: 'ev25', date: '2027-01-03', name: 'Sunday Services — Guest Speaker Thomas Hammond', start: '7:00am', end: '12:30pm', room: 'Whole Church', owner: 'Carol / Zeke', status: 'approved', promo: true },
+      { id: 'ev26', date: '2027-01-05', name: 'Leadership Offsite (Jan 5–6)', start: '9:00am', end: '4:00pm', room: 'Offsite', owner: 'Alex / Ellis', status: 'approved', promo: false },
+      { id: 'ev27', date: '2027-01-06', name: 'Wednesday Nights Begin & Students Unite', start: '6:00pm', end: '8:00pm', room: 'Whole Church / Student Aud', owner: 'Lesley / Rina / Alex', status: 'approved', promo: true },
+      { id: 'ev28', date: '2027-01-09', name: 'Student Leadership Kickoff Breakfast', start: '9:00am', end: '11:00am', room: 'Café', owner: 'Alex (Req: Rina King)', status: 'pending', promo: true },
+      { id: 'ev29', date: '2027-01-14', name: 'Pressing On 60+ Luncheon', start: '11:30am', end: '1:30pm', room: "Starr's Mill Hall", owner: 'Dan / Ellis', status: 'approved', promo: true },
+      { id: 'ev30', date: '2027-01-17', name: 'Baby / Child Dedication', start: '7:00am', end: '12:30pm', room: 'Whole Church', owner: 'Tina / Kerry', status: 'approved', promo: true },
+      { id: 'ev31', date: '2027-01-24', name: 'Leadership Meeting & Fresh Look with Louise', start: '11:15am', end: '12:20pm', room: 'Back Kids Warehouse', owner: 'Vickie / Louise / Ellis', status: 'approved', promo: false },
+      { id: 'ev32', date: '2027-01-31', name: 'Family Vision Night', start: '5:00pm', end: '6:00pm', room: "Starr's Mill Hall", owner: 'Whole Church', status: 'approved', promo: true }
+    ];
+
+    // Exact 2027 Student Leadership Org Chart (9 Teams)
+    const INITIAL_ORG_TEAMS = [
+      { id: 't_tech', name: 'Tech Team', coord: 'Travis Honeycutt', lead: 'Ben Retty (FR)', leadGap: false, members: ['NEED HELP'], nextYr: ['Open'] },
+      { id: 't_fz', name: 'Fun Zone', coord: 'Zak Begle', lead: 'Aubrey Railey (SR)', leadGap: false, members: ['RJ Roby','Brett Meredith','Cole Woodward','Landry Hunter','Lenox Elliott','Annie Phillips','Trey Brooks','Logan Rada','Luke Grey','Parker Boynton','Skylar (?)','Katlyn Jackson'], nextYr: ['Trey Brooks (JR)','Annie Phillips (SO)'] },
+      { id: 't_music', name: 'Music Team', coord: 'Mike Ahman', lead: 'Tyler Wilkins (SR)', leadGap: false, members: ['Zakiya Listenbee','Zelia Listenbee','Siobhan McCaskill','Avery Williams','Jewell Hall','Hannah Guido','Clark Daniel','Zion Listenbee','Dedrick','Tripp Seville','Morgan Crews','Ethan Pruiksma','Haley Hemindinger','Summer Hall'], nextYr: ['Zakiya Listenbee (JR)'] },
+      { id: 't_sm', name: 'Social Media Team', coord: 'Zak Begle', lead: 'Elianny Montano (SR)', leadGap: false, members: ['More roles?'], nextYr: ['Ellie Shell (SO)'] },
+      { id: 't_miss', name: 'Missions Team', coord: 'Zak Begle', lead: 'NEED HELP', leadGap: true, members: ['More roles?'], nextYr: ['Ellie Wessels (SO)','Ben Cuneo (SO)'] },
+      { id: 't_ppc', name: 'Party Planning Committee', coord: 'Rina King', lead: 'Parker Boynton (SR)', leadGap: false, members: ['Open'], nextYr: ['Makenna Morrow (SO)','Sadee Bridgman (SO)'] },
+      { id: 't_hosp', name: 'Hospitality Team', coord: 'Zak Begle', lead: 'Blaise Bridgman (SR)', leadGap: false, members: ['NEED HELP','Hannah Guido','Brooke Dethloff','Aubrey Railey','Landry Hunter','Blake Daniel','Dedrick','Beckett Thomas','Mason Owens','Braond Laur','Trey Brooks','Brett Meredith','Hayden Perini'], nextYr: ['Makenna Morrow (SO)','Felicia Genovese (SO)','Ellie Shell (SO)'] },
+      { id: 't_pray', name: 'Prayer Team', coord: 'Zak Begle', lead: 'Beckett Thomas (JR)', leadGap: false, members: ['More roles?'], nextYr: ['Open'] },
+      { id: 't_fu', name: 'Follow Up Team', coord: 'Ivy Hall', lead: 'Ivy Roby (SR)', leadGap: false, members: ['More roles?'], nextYr: ['Annie Phillips (SO)','Felicia Genovese (SO)','Ellie Wessels (SO)','Davis Cape (SO)'] }
+    ];
+
+    const BAPTISM_STEPS = {
+      student: {
+        label: 'Student Track', lead: 'Alex Edwards (Student Pastor)', color: 'indigo',
+        steps: [
+          'Student Pastor reaches out to parents to confirm',
+          'Student Pastor talks to student to confirm',
+          'Schedule baptism with parent (e.g. Dec 27)',
+          'Student gets baptized'
+        ]
+      },
+      adult: {
+        label: 'Adult Track', lead: 'Adult Pastor', color: 'emerald',
+        steps: [
+          'Adult Pastor reaches out',
+          'Adult Pastor follows up & confirms date',
+          'Gets baptized'
+        ]
+      },
+      kids: {
+        label: 'Kids Track', lead: 'Kerry (Kids Director)', color: 'sky',
+        steps: [
+          'Kids Director reaches out to parents',
+          'Parent / child confirmation talk',
+          'Schedule & baptize'
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      activeTab: 'attendance', // attendance | processes | calendar | org | events | claude
+      subTabs: {
+        attendance: 'intake', // intake | dashboard | print
+        processes: 'followup', // followup | baptism | templates
+        calendar: 'master', // master | promo
+        org: 'leadership' // leadership | familygroups
+      },
+      classrooms: JSON.parse(JSON.stringify(CLASSROOMS)),
+      students: buildStudents(),
+      weeklyVisitors: [2, 3, 1, 4, 2, 3, 2, 1, 3, 2],
+
+      // Intake demo flags
+      pastedText: '',
+      visitorScanned: false,
+      visitorApproved: false,
+      printRoomId: 'eb_1112',
+
+      // Dashboard filters
+      dashRoom: 'all',
+      dashFlag: 'all',
+      dashSearch: '',
+
+      // Follow-Up Queue (Single Owner)
+      followUps: [
+        { id: 'fu1', step: 'overdue', daysOverdue: 7, studentNames: ['Jordan Ellis'], classroomIds: ['r2_ms'], parentName: 'Teresa Ellis', parentPhone: '770-555-0812', firstVisited: 'Nov 22, 2026', note: 'Loved Students Unite; mom asked about winter retreat.' },
+        { id: 'fu2', step: 1, daysOverdue: 0, studentNames: ['Liam Vance'], classroomIds: ['eb_ms'], parentName: 'Greg Vance', parentPhone: '404-555-0631', firstVisited: 'Dec 6, 2026', note: 'Came with a friend from middle school soccer.' },
+        { id: 'fu3', step: 2, daysOverdue: 0, studentNames: ['Noah Turner', 'Chloe Turner'], classroomIds: ['eb_ms', 'eb_910'], parentName: 'Sarah Turner', parentPhone: '770-555-0148', firstVisited: 'Nov 29, 2026', siblingsGrouped: true, note: 'Sent Week 1 welcome text; Sarah replied both kids loved it!' },
+        { id: 'fu4', step: 3, daysOverdue: 0, studentNames: ['Maya Patel'], classroomIds: ['r2_910'], parentName: 'Priya Patel', parentPhone: '678-555-0745', firstVisited: 'Nov 15, 2026', note: 'Attended 3 Sundays straight — ready for Week 3 check-in.' }
+      ],
+      completedFollowUps: [],
+
+      // 3-Track Baptism Pipeline
+      baptismFilter: 'all',
+      baptisms: [
+        { id: 'b1', name: 'Ethan Brooks', track: 'student', step: 3, overdue: false, targetDate: 'Dec 27, 2026', contactName: 'Mark Brooks (Parent)', phone: '678-555-0433', note: 'Confirmed with parents & Ethan — scheduled for Baptism Sunday Dec 27!' },
+        { id: 'b2', name: 'Lily Henderson', track: 'student', step: 1, overdue: true, targetDate: 'TBD', contactName: 'Rachel Henderson (Parent)', phone: '770-555-0921', note: 'Submitted by Rina King after Students Unite. Needs parent call.' },
+        { id: 'b3', name: 'Daniel & Grace Cho', track: 'adult', step: 2, overdue: false, targetDate: 'Dec 27, 2026', contactName: 'Daniel Cho', phone: '404-555-0519', note: 'Confirming 10:00am service slot for Dec 27.' },
+        { id: 'b4', name: 'Marcus Webb', track: 'adult', step: 1, overdue: false, targetDate: 'Jan 2027', contactName: 'Marcus Webb', phone: '770-555-0774', note: 'Filled out connect card Sunday.' },
+        { id: 'b5', name: 'Owen Parker (4th Gr)', track: 'kids', step: 2, overdue: false, targetDate: 'Dec 27, 2026', contactName: 'Kelly Parker (Parent)', phone: '678-555-0642', note: 'Kerry scheduled parent/child talk for Tuesday.' },
+        { id: 'b6', name: 'Sofia Morales (3rd Gr)', track: 'kids', step: 1, overdue: false, targetDate: 'TBD', contactName: 'Elena Morales (Parent)', phone: '770-555-0885', note: 'Interested after Kids Warehouse worship.' }
+      ],
+      customProcesses: [
+        { id: 'cp1', name: 'New Member Class', owner: 'Ellis', steps: ['Welcome Call', 'Attend Discover New Hope', 'Elder Interview', 'Church Welcome'] },
+        { id: 'cp2', name: 'Serve Team Onboarding', owner: 'Zak Begle', steps: ['Interest Submitted', 'Background Check', 'Shadow Sunday', 'Active on Schedule'] }
+      ],
+
+      // Calendar & Promo
+      calMonth: '2026-12', // '2026-12' | '2027-01'
+      calStatusFilter: 'all', // all | approved | pending
+      calRoomFilter: 'all',
+      calViewMode: 'grid', // grid | list
+      events: JSON.parse(JSON.stringify(INITIAL_EVENTS)),
+      promoChecklist: {
+        ev11: { graphic: true, ig: true, slide: true, text: true },
+        ev12: { graphic: true, ig: true, slide: true, text: false },
+        ev22: { graphic: true, ig: true, slide: false, text: false },
+        ev24: { graphic: true, ig: false, slide: false, text: false }
+      },
+
+      // Org Charts
+      orgTeams: JSON.parse(JSON.stringify(INITIAL_ORG_TEAMS)),
+
+      // Events & Registration
+      iceSkatingRegistrants: [
+        { id: 'reg1', student: 'Aubrey Railey', grade: '12th', parent: 'Jennifer Railey', phone: '770-555-0301', skateSize: "Women's 8", waiver: true, paid: true, method: 'Stripe' },
+        { id: 'reg2', student: 'Trey Brooks', grade: '11th', parent: 'David Brooks', phone: '404-555-0308', skateSize: "Men's 10", waiver: true, paid: true, method: 'Stripe' },
+        { id: 'reg3', student: 'Makenna Morrow', grade: '10th', parent: 'Ashley Morrow', phone: '678-555-0311', skateSize: "Women's 7", waiver: true, paid: true, method: 'Church App' },
+        { id: 'reg4', student: 'Ben Retty', grade: '9th', parent: 'Michael Retty', phone: '770-555-0310', skateSize: "Men's 9", waiver: true, paid: false, method: 'Cash at Door' },
+        { id: 'reg5', student: 'Noah Turner', grade: '7th', parent: 'Sarah Turner', phone: '770-555-0148', skateSize: 'Youth 6', waiver: false, paid: false, method: 'Pending' }
+      ],
+
+      // Ask Claude
+      claudeMessages: [
+        {
+          role: 'assistant',
+          timing: null,
+          text: 'Hi Zak! I am connected to your live <strong>New Hope OS</strong> database—all 6 Family Group classrooms, 2027 Org Charts, Master & Promo Calendars, and the 3-Track Baptism pipeline. Pick a prompt below or ask anything.',
+          report: ''
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 3. UTILITIES
+    // =========================================================================
+    function getRoom(id) { return state.classrooms.find(c => c.id === id) || state.classrooms[0]; }
+
+    function getStats(s) {
+      const present = s.attendance.filter(Boolean).length;
+      const pct = Math.round((present / 10) * 100);
+      const isNew = s.status === 'new' || s.firstSeenDate >= '2026-11-15';
+      if (isNew) return { present, pct, flag: 'new', label: 'New (<4 wks)', badge: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-sky-500' };
+      if (pct <= 30) return { present, pct, flag: 'red', label: `Red ${pct}%`, badge: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500' };
+      if (pct <= 45) return { present, pct, flag: 'orange', label: `Orange ${pct}%`, badge: 'bg-orange-50 text-orange-700 border-orange-200', dot: 'bg-orange-500' };
+      if (pct < 60) return { present, pct, flag: 'yellow', label: `Yellow ${pct}%`, badge: 'bg-amber-50 text-amber-800 border-amber-200', dot: 'bg-amber-400' };
+      return { present, pct, flag: 'green', label: `Green ${pct}%`, badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' };
+    }
+
+    function minus14Days(isoDate) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() - 14);
+      const yy = dt.getFullYear();
+      const mm = String(dt.getMonth() + 1).padStart(2, '0');
+      const dd = String(dt.getDate()).padStart(2, '0');
+      return `${yy}-${mm}-${dd}`;
+    }
+
+    function formatShortDate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return `${months[m - 1]} ${d}`;
+    }
+
+    function copyText(text, msg = 'Copied to clipboard') {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(msg); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function showToast(msg) {
+      const root = document.getElementById('toast-root');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto bg-[#0F172A] text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-xs sm:text-sm font-medium max-w-md ml-auto border border-slate-700';
+      el.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i><span>${msg}</span>`;
+      root.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => el.remove(), 4000);
+    }
+
+    function openModal(html) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = html;
+      root.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.innerHTML = '';
+    }
+
+    function exportShelbyCSV() {
+      const headers = ['Student Name','Classroom','Hour','Status','Parent Name','Parent Phone','Dec 6 Present','10-Wk Total','10-Wk %'];
+      const rows = state.students.map(s => {
+        const r = getRoom(s.classroomId); const st = getStats(s);
+        return [`"${s.name}"`,`"${r.name}"`,`"${r.shortHour}"`,s.status,`"${s.parentName}"`,s.parentPhone,s.attendance[9]?'Yes':'No',`${st.present}/10`,`${st.pct}%`].join(',');
+      });
+      const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'NewHope_ShelbyNext_Export_2026-12-06.csv';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+      showToast('Exported ShelbyNext-ready CSV (152+ records)');
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION (6 TABS)
+    // =========================================================================
+    const NAV = [
+      { id: 'attendance', label: 'Attendance', icon: 'clipboard-check' },
+      { id: 'processes', label: 'Processes', icon: 'git-branch' },
+      { id: 'calendar', label: 'Calendar', icon: 'calendar-days' },
+      { id: 'org', label: 'Org Charts', icon: 'network' },
+      { id: 'events', label: 'Events', icon: 'ticket' },
+      { id: 'claude', label: 'Ask Claude', icon: 'sparkles' }
+    ];
+
+    function renderNav() {
+      const pendingCal = state.events.filter(e => e.status === 'pending').length;
+      const overdueProc = state.followUps.filter(f => f.step === 'overdue').length + state.baptisms.filter(b => b.overdue).length;
+      const reviewRooms = state.classrooms.filter(c => c.status !== 'saved').length;
+
+      document.getElementById('desktop-nav').innerHTML = NAV.map(n => {
+        const active = state.activeTab === n.id;
+        let badge = '';
+        if (n.id === 'attendance' && reviewRooms > 0) badge = `<span class="ml-auto px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-300">${reviewRooms}</span>`;
+        if (n.id === 'processes' && overdueProc > 0) badge = `<span class="ml-auto px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-500/20 text-rose-300">${overdueProc}</span>`;
+        if (n.id === 'calendar' && pendingCal > 0) badge = `<span class="ml-auto px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-300">${pendingCal}</span>`;
+        return `
+          <button onclick="switchTab('${n.id}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${active ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">
+            <i data-lucide="${n.icon}" class="w-4 h-4 ${active ? 'text-white' : 'text-slate-400'}"></i>
+            <span>${n.label}</span>
+            ${badge}
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('mobile-nav').innerHTML = `
+        <div class="grid grid-cols-6 gap-0.5 max-w-xl mx-auto">
+          ${NAV.map(n => {
+            const active = state.activeTab === n.id;
+            let dot = '';
+            if (n.id === 'processes' && overdueProc > 0) dot = `<span class="absolute top-1 right-2.5 w-2 h-2 rounded-full bg-rose-500"></span>`;
+            if (n.id === 'calendar' && pendingCal > 0) dot = `<span class="absolute top-1 right-2.5 w-2 h-2 rounded-full bg-amber-400"></span>`;
+            return `
+              <button onclick="switchTab('${n.id}')" class="relative flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors ${active ? 'text-indigo-400 bg-white/10' : 'text-slate-400'}">
+                ${dot}
+                <i data-lucide="${n.icon}" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px] font-semibold leading-none truncate">${n.label === 'Ask Claude' ? 'Ask AI' : n.label}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function switchTab(id) { state.activeTab = id; renderApp(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    function switchSubTab(mod, sub) { state.subTabs[mod] = sub; renderApp(); }
+
+    // =========================================================================
+    // 5. MODULE 1: ATTENDANCE & ROLLS
+    // =========================================================================
+    function renderAttendanceModule() {
+      const sub = state.subTabs.attendance;
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Attendance & Rolls</h2>
+              <p class="text-xs text-slate-500">6 Real Family Group Classrooms • Early Bird & 2nd Round • Rolling 10-Week Flags</p>
+            </div>
+            <div class="inline-flex p-1 rounded-xl bg-slate-200/70 self-start">
+              ${[
+                { id: 'intake', label: 'Sunday Intake' },
+                { id: 'dashboard', label: '10-Wk Dashboard' },
+                { id: 'print', label: 'Print Rolls' }
+              ].map(t => `
+                <button onclick="switchSubTab('attendance','${t.id}')" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition-all ${sub === t.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">${t.label}</button>
+              `).join('')}
+            </div>
+          </div>
+          ${sub === 'intake' ? renderIntakeSub() : sub === 'dashboard' ? renderDashboardSub() : renderPrintSub()}
+        </div>
+      `;
+    }
+
+    function renderIntakeSub() {
+      const hours = ['Early Bird Special (10:00–11:10 AM)', '2nd Round (11:15 AM–12:25 PM)'];
+      const savedCount = state.classrooms.filter(c => c.status === 'saved').length;
+      const dec6Total = state.students.filter(s => s.attendance[9]).length;
+
+      return `
+        <div class="space-y-6">
+          ${hours.map(hour => `
+            <section class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-2">
+                  <i data-lucide="clock" class="w-3.5 h-3.5"></i> ${hour}
+                </h3>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                ${state.classrooms.filter(c => c.hour === hour).map(room => {
+                  const stus = state.students.filter(s => s.classroomId === room.id);
+                  const pres = stus.filter(s => s.attendance[9]).length;
+                  const isReview = room.status !== 'saved';
+                  return `
+                    <div class="bg-white rounded-2xl border ${isReview ? 'border-amber-300 ring-2 ring-amber-100' : 'border-slate-200'} p-4 shadow-sm flex flex-col justify-between">
+                      <div>
+                        <div class="flex items-start justify-between gap-2">
+                          <div>
+                            <h4 class="font-bold text-slate-900 text-sm">${room.name}</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Lead: <strong class="text-slate-700">${room.lead}</strong></p>
+                          </div>
+                          ${isReview
+                            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 shrink-0">Needs Review</span>`
+                            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">Saved ✓</span>`
+                          }
+                        </div>
+
+                        ${isReview ? `
+                          <div class="mt-3 space-y-2">
+                            <div class="grid grid-cols-2 gap-2">
+                              <button onclick="openVerifyModal('${room.id}','photo')" class="py-2.5 px-2 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/50 hover:bg-indigo-50 text-indigo-700 text-[11px] font-semibold flex flex-col items-center gap-1">
+                                <i data-lucide="camera" class="w-4 h-4"></i> Upload Roll Photo
+                              </button>
+                              <button onclick="loadMessySample()" class="py-2.5 px-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold flex flex-col items-center gap-1">
+                                <i data-lucide="message-square-text" class="w-4 h-4"></i> Paste Sample Text
+                              </button>
+                            </div>
+                            ${state.pastedText ? `<div class="p-2 rounded-lg bg-slate-900 text-slate-200 font-mono text-[10px] leading-relaxed">"${state.pastedText}"</div>` : ''}
+                            <button onclick="openVerifyModal('${room.id}','${state.pastedText ? 'text' : 'photo'}')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm">
+                              Review & Verify Roll
+                            </button>
+                          </div>
+                        ` : `
+                          <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <span class="text-slate-600"><strong class="text-slate-900">${pres}</strong> / ${stus.length} present</span>
+                            <div class="flex items-center gap-2">
+                              <button onclick="openTeacherDigestModal('${room.id}')" class="text-indigo-600 hover:underline font-semibold">Digest</button>
+                              <span class="text-slate-300">•</span>
+                              <button onclick="openVerifyModal('${room.id}','photo')" class="text-slate-500 hover:text-slate-800">Re-scan</button>
+                            </div>
+                          </div>
+                        `}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+          `).join('')}
+
+          <!-- Batch Visitor Form Scanner -->
+          <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="scan" class="w-4 h-4 text-sky-600"></i> Batch Visitor Form Scanner
+                </h3>
+                <p class="text-xs text-slate-500">Extracts Student, Room, Parent Name & 10-digit Phone → adds to next Sunday's roll & Thursday Step 1.</p>
+              </div>
+              ${!state.visitorScanned ? `
+                <button onclick="state.visitorScanned=true; renderApp();" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm shrink-0">
+                  Scan Sample Visitor Card
+                </button>
+              ` : ''}
+            </div>
+            ${!state.visitorScanned ? `
+              <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-xs text-slate-500">
+                1–4 weekly handwritten visitor cards • Click "Scan Sample Visitor Card" to test live extraction.
+              </div>
+            ` : state.visitorApproved ? `
+              <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <span class="text-emerald-900 font-semibold">✓ Ava Reynolds added to 2nd Round — Middle School roll & queued for Thursday Step 1 Follow-Up!</span>
+                <button onclick="state.printRoomId='r2_ms'; switchSubTab('attendance','print');" class="text-emerald-700 font-bold underline shrink-0">View on Printable Roll →</button>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                <div class="rounded-xl border border-slate-200 bg-amber-50/40 p-3.5 text-xs space-y-1.5">
+                  <div class="flex justify-between text-[10px] font-bold uppercase text-slate-500"><span>Handwritten Card OCR</span><span class="text-emerald-600">99% Match</span></div>
+                  <p><strong>Student:</strong> <em>Ava Reynolds</em> • <strong>Room:</strong> <em>2nd Round — Middle School</em></p>
+                  <p><strong>Parent:</strong> <em>Mark Reynolds</em> • <strong>Phone:</strong> <em>404-555-0183</em></p>
+                </div>
+                <div class="space-y-2.5">
+                  <div class="grid grid-cols-2 gap-2 text-xs">
+                    <input id="vis-name" value="Ava Reynolds" class="px-2.5 py-2 rounded-lg border border-slate-200 font-semibold" />
+                    <select id="vis-room" class="px-2.5 py-2 rounded-lg border border-slate-200 font-semibold">
+                      ${state.classrooms.map(c => `<option value="${c.id}" ${c.id==='r2_ms'?'selected':''}>${c.name}</option>`).join('')}
+                    </select>
+                    <input id="vis-parent" value="Mark Reynolds" class="px-2.5 py-2 rounded-lg border border-slate-200" />
+                    <input id="vis-phone" value="404-555-0183" class="px-2.5 py-2 rounded-lg border border-emerald-300 bg-emerald-50/30 font-mono" />
+                  </div>
+                  <button onclick="commitVisitorCard()" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">
+                    Confirm & Add to Roll + Thursday Step 1
+                  </button>
+                </div>
+              </div>
+            `}
+          </section>
+
+          <!-- Bottom Action Bar -->
+          <div class="bg-[#0F172A] text-white rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+            <div class="text-xs">
+              <p class="font-bold text-sm">${savedCount}/6 Classrooms Verified • ${dec6Total} Total Present (Dec 6)</p>
+              <p class="text-slate-400">Ready to dispatch per-classroom summaries to all 6 leads.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportShelbyCSV()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold border border-slate-700">
+                Export ShelbyNext CSV
+              </button>
+              <button onclick="confirmBatchAndSendDigests()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm">
+                Confirm Batch & Send 6 Teacher Digests
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function loadMessySample() {
+      state.pastedText = 'Present today: Aubrey, Tyler, Elianny, Emma, Mikey, Trey, Zakiya + new kid Caleb Martin (mom Lisa 770-555-0192)';
+      renderApp();
+      showToast('Pasted sample messy teacher text — tap Review & Verify!');
+    }
+
+    function commitVisitorCard() {
+      const name = document.getElementById('vis-name').value.trim() || 'Ava Reynolds';
+      const roomId = document.getElementById('vis-room').value || 'r2_ms';
+      const parentName = document.getElementById('vis-parent').value.trim() || 'Mark Reynolds';
+      const parentPhone = document.getElementById('vis-phone').value.trim() || '404-555-0183';
+      state.students.unshift({ id: 'stu_v_' + Date.now(), name, aliases: [], classroomId: roomId, parentName, parentPhone, status: 'new', firstSeenDate: '2026-12-06', potentialLeader: false, attendance: [false,false,false,false,false,false,false,false,false,true] });
+      state.followUps.unshift({ id: 'fu_v_' + Date.now(), step: 1, daysOverdue: 0, studentNames: [name], classroomIds: [roomId], parentName, parentPhone, firstVisited: 'Dec 6, 2026', note: 'Scanned from Sunday Visitor Card.' });
+      state.weeklyVisitors[9]++;
+      state.visitorApproved = true;
+      renderApp();
+      showToast(`${name} added to roster, printable roll & Thursday Step 1!`);
+    }
+
+    function confirmBatchAndSendDigests() {
+      const t = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      state.classrooms.forEach(c => { c.status = 'saved'; c.digestSentAt = `Today ${t}`; });
+      renderApp();
+      showToast('Batch confirmed! Sent 6 single-classroom digests to Early Bird & 2nd Round leads.');
+    }
+
+    // Side-by-Side Verify Modal
+    let vState = { roomId: 'eb_1112', mode: 'text', emmaPick: 'Emma Davis', rememberMikey: true, addVisitor: true };
+    function openVerifyModal(roomId, mode) {
+      vState = { roomId, mode, emmaPick: 'Emma Davis', rememberMikey: true, addVisitor: true };
+      renderVerifyModal();
+    }
+    function renderVerifyModal() {
+      const room = getRoom(vState.roomId);
+      const regulars = state.students.filter(s => s.classroomId === vState.roomId && !['Emma Davis','Emma Carter','Michael Johnson','Tyler Morales','Hannah Price'].includes(s.name)).slice(0, 18);
+      openModal(`
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-slate-900 text-sm sm:text-base">Review & Verify — ${room.name}</h3>
+                <p class="text-[11px] text-slate-500">Lead: ${room.lead} • Green = Auto-Matched, Yellow = 1-Tap Pick, Blue = New Visitor</p>
+              </div>
+              <button onclick="closeModal()" class="p-2 rounded-lg hover:bg-slate-200"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div class="lg:col-span-5 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold uppercase text-slate-500">${vState.mode === 'text' ? 'Teacher Text' : 'Roll Photo'}</span>
+                  <button onclick="vState.mode=vState.mode==='text'?'photo':'text'; renderVerifyModal();" class="text-indigo-600 font-semibold">Switch View</button>
+                </div>
+                <div class="rounded-xl bg-[#0F172A] text-slate-200 p-4 font-mono text-xs leading-relaxed">
+                  "Present today: Aubrey, Tyler, Elianny, <span class="bg-amber-500/30 text-amber-200 px-1 rounded">Emma</span>, <span class="bg-amber-500/30 text-amber-200 px-1 rounded">Mikey</span>, Trey, Zakiya + 11 others + <span class="bg-sky-500/30 text-sky-200 px-1 rounded">new kid Caleb Martin (mom Lisa 770-555-0192)</span>"
+                </div>
+              </div>
+              <div class="lg:col-span-7 space-y-3">
+                <div class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3">
+                  <p class="text-[11px] font-bold text-emerald-800 uppercase mb-1.5">Green: Auto-Matched (${regulars.length})</p>
+                  <div class="flex flex-wrap gap-1">${regulars.map(s => `<span class="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-[11px] font-medium text-emerald-900">${s.name} ✓</span>`).join('')}</div>
+                </div>
+                <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-3 space-y-2.5">
+                  <p class="text-[11px] font-bold text-amber-900 uppercase">Yellow: Disambiguation (2)</p>
+                  <div class="bg-white p-2.5 rounded-lg border border-amber-200 text-xs">
+                    <p class="mb-1.5">Duplicate first name <strong>"Emma"</strong>:</p>
+                    <div class="flex gap-1.5 flex-wrap">
+                      ${['Emma Davis','Emma Carter','Both'].map(o => `<button onclick="vState.emmaPick='${o}'; renderVerifyModal();" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${vState.emmaPick===o?'bg-amber-500 text-white border-amber-600':'bg-slate-50 text-slate-700 border-slate-200'}">${o}</button>`).join('')}
+                    </div>
+                  </div>
+                  <div class="bg-white p-2.5 rounded-lg border border-amber-200 text-xs flex items-center justify-between">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" ${vState.rememberMikey?'checked':''} onchange="vState.rememberMikey=this.checked" class="rounded" />
+                      <span>Remember nickname <strong>"Mikey"</strong> → Michael Johnson</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="rounded-xl border border-sky-200 bg-sky-50/50 p-3 text-xs space-y-1.5">
+                  <p class="text-[11px] font-bold text-sky-900 uppercase">Blue: New Visitor Auto-Detected</p>
+                  <p class="font-semibold text-slate-800">Caleb Martin • Parent: Lisa Martin (770-555-0192 ✓)</p>
+                  <label class="flex items-center gap-2 text-sky-900 cursor-pointer">
+                    <input type="checkbox" ${vState.addVisitor?'checked':''} onchange="vState.addVisitor=this.checked" class="rounded" />
+                    Auto-add to next week's Printable Roll & Thursday Step 1 Follow-Up
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200">Cancel</button>
+              <button onclick="saveVerifyModal()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Confirm & Save ${room.name}</button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+    function saveVerifyModal() {
+      const room = getRoom(vState.roomId);
+      state.students.filter(s => s.classroomId === vState.roomId).forEach(s => {
+        if (!['Tyler Morales','Hannah Price','Emma Davis','Emma Carter'].includes(s.name)) s.attendance[9] = true;
+        if (vState.emmaPick === 'Emma Davis' && s.name === 'Emma Davis') s.attendance[9] = true;
+        if (vState.emmaPick === 'Emma Carter' && s.name === 'Emma Carter') s.attendance[9] = true;
+        if (vState.emmaPick === 'Both' && (s.name === 'Emma Davis' || s.name === 'Emma Carter')) s.attendance[9] = true;
+      });
+      if (vState.addVisitor && !state.students.some(s => s.name === 'Caleb Martin')) {
+        state.students.unshift({ id: 'stu_caleb_' + Date.now(), name: 'Caleb Martin', aliases: [], classroomId: vState.roomId, parentName: 'Lisa Martin', parentPhone: '770-555-0192', status: 'new', firstSeenDate: '2026-12-06', potentialLeader: false, attendance: [false,false,false,false,false,false,false,false,false,true] });
+        state.followUps.unshift({ id: 'fu_caleb_' + Date.now(), step: 1, daysOverdue: 0, studentNames: ['Caleb Martin'], classroomIds: [vState.roomId], parentName: 'Lisa Martin', parentPhone: '770-555-0192', firstVisited: 'Dec 6, 2026', note: 'Added from Early Bird 11th & 12th batch verify.' });
+        state.weeklyVisitors[9]++;
+      }
+      room.status = 'saved';
+      closeModal();
+      renderApp();
+      showToast(`${room.name} saved! Caleb Martin added to Printable Roll & Thursday Step 1.`);
+    }
+
+    // 10-Week Dashboard Sub-Tab (with inline SVG Trend Chart + Tag Potential Leader + Teacher Digest Modal)
+    function renderDashboardSub() {
+      const pool = state.dashRoom === 'all' ? state.students : state.students.filter(s => s.classroomId === state.dashRoom);
+      const totals = SUNDAYS.map((_, i) => pool.filter(s => s.attendance[i]).length);
+      const avg = Math.round(totals.reduce((a, b) => a + b, 0) / 10);
+      const maxVal = Math.max(...totals, 10);
+      const roCount = pool.filter(s => ['red','orange'].includes(getStats(s).flag)).length;
+
+      let rows = pool.map(s => ({ s, st: getStats(s) }));
+      if (state.dashFlag !== 'all') rows = rows.filter(r => r.st.flag === state.dashFlag);
+      if (state.dashSearch.trim()) {
+        const q = state.dashSearch.toLowerCase();
+        rows = rows.filter(r => r.s.name.toLowerCase().includes(q) || r.s.parentName.toLowerCase().includes(q));
+      }
+      rows.sort((a, b) => a.st.present - b.st.present);
+
+      // Build clean inline SVG polyline
+      const w = 600, h = 150, padX = 24, padY = 20;
+      const pts = totals.map((val, i) => {
+        const x = padX + (i * (w - padX * 2)) / 9;
+        const y = h - padY - ((val / (maxVal * 1.1)) * (h - padY * 2));
+        return { x, y, val, label: SUNDAYS[i] };
+      });
+      const poly = pts.map(p => `${p.x},${p.y}`).join(' ');
+
+      return `
+        <div class="space-y-5">
+          <!-- Controls & KPIs -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <select onchange="state.dashRoom=this.value; renderApp();" class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-800 shadow-sm">
+              <option value="all" ${state.dashRoom==='all'?'selected':''}>All 6 Classrooms (Both Hours)</option>
+              ${state.classrooms.map(c => `<option value="${c.id}" ${state.dashRoom===c.id?'selected':''}>${c.name}</option>`).join('')}
+            </select>
+            <button onclick="openTeacherDigestModal('${state.dashRoom==='all'?'eb_ms':state.dashRoom}')" class="px-3.5 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="mail" class="w-3.5 h-3.5"></i> Preview Teacher Digest
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><p class="text-[11px] font-semibold text-slate-500">10-Week Average</p><p class="text-2xl font-extrabold text-slate-900 mt-1">${avg}</p></div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><p class="text-[11px] font-semibold text-slate-500">Last Sunday (Dec 6)</p><p class="text-2xl font-extrabold text-indigo-600 mt-1">${totals[9]}</p></div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><p class="text-[11px] font-semibold text-slate-500">Red & Orange Flags</p><p class="text-2xl font-extrabold text-rose-600 mt-1">${roCount}</p></div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><p class="text-[11px] font-semibold text-slate-500">Weekly Visitors</p><p class="text-2xl font-extrabold text-sky-600 mt-1">${state.weeklyVisitors[9]}</p></div>
+          </div>
+
+          <!-- Inline SVG 10-Week Trend Chart -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex justify-between items-center mb-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">10-Week Attendance Trend (Oct 4 – Dec 6)</h3>
+              <span class="text-[11px] text-emerald-600 font-mono font-semibold">SQL: 9ms</span>
+            </div>
+            <svg viewBox="0 0 ${w} ${h}" class="w-full h-40 overflow-visible">
+              <polyline fill="none" stroke="#4f46e5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />
+              ${pts.map(p => `
+                <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#4f46e5" stroke="#ffffff" stroke-width="2" />
+                <text x="${p.x}" y="${p.y - 10}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">${p.val}</text>
+                <text x="${p.x}" y="${h - 2}" text-anchor="middle" font-size="9" fill="#64748b">${p.label}</text>
+              `).join('')}
+            </svg>
+          </div>
+
+          <!-- Filter Pills & Student Roster Table -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-3.5 border-b border-slate-100 flex flex-col sm:flex-row gap-2.5 sm:items-center justify-between">
+              <div class="flex flex-wrap gap-1.5">
+                ${[
+                  { id:'all', l:'All' }, { id:'red', l:'Red ≤30%' }, { id:'orange', l:'Orange ≤45%' },
+                  { id:'yellow', l:'Yellow <60%' }, { id:'green', l:'Green ≥60%' }, { id:'new', l:'New' }
+                ].map(f => `
+                  <button onclick="state.dashFlag='${f.id}'; renderApp();" class="px-2.5 py-1.5 rounded-full text-[11px] font-bold border ${state.dashFlag===f.id?'bg-[#0F172A] text-white border-[#0F172A]':'bg-slate-50 text-slate-600 border-slate-200'}">${f.l}</button>
+                `).join('')}
+              </div>
+              <input type="text" value="${state.dashSearch}" oninput="state.dashSearch=this.value; renderApp();" placeholder="Search student or parent..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs w-full sm:w-56" />
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 text-[10px] font-bold uppercase text-slate-500 border-b border-slate-200">
+                    <th class="py-2.5 px-4">Student</th>
+                    <th class="py-2.5 px-3">10-Wk Flag</th>
+                    <th class="py-2.5 px-3">10-Sunday Strip</th>
+                    <th class="py-2.5 px-3">Parent Contact</th>
+                    <th class="py-2.5 px-4 text-right">Org Chart</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${rows.slice(0, 35).map(({ s, st }) => `
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="py-2.5 px-4">
+                        <p class="font-bold text-slate-900">${s.name}</p>
+                        <p class="text-[10px] text-slate-500">${getRoom(s.classroomId).name}</p>
+                      </td>
+                      <td class="py-2.5 px-3">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${st.badge}">
+                          <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>${st.label}
+                        </span>
+                      </td>
+                      <td class="py-2.5 px-3">
+                        <div class="flex items-center gap-1">
+                          ${s.attendance.map((p, i) => `<span title="${SUNDAYS[i]}" class="w-2 h-2 rounded-full ${p?'bg-emerald-500':'bg-slate-200'}"></span>`).join('')}
+                          <span class="ml-1 text-[10px] text-slate-500 font-semibold">${st.present}/10</span>
+                        </div>
+                      </td>
+                      <td class="py-2.5 px-3">
+                        <p class="font-medium text-slate-800">${s.parentName}</p>
+                        <a href="sms:${s.parentPhone.replace(/[^0-9]/g,'')}" class="text-indigo-600 font-mono text-[11px] hover:underline">${s.parentPhone}</a>
+                      </td>
+                      <td class="py-2.5 px-4 text-right">
+                        <button onclick="togglePotentialLeader('${s.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors ${s.potentialLeader ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                          ${s.potentialLeader ? '★ Potential Leader' : '☆ Tag Leader'}
+                        </button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function togglePotentialLeader(stuId) {
+      const s = state.students.find(x => x.id === stuId);
+      if (!s) return;
+      s.potentialLeader = !s.potentialLeader;
+      renderApp();
+      showToast(s.potentialLeader ? `Tagged ${s.name} → added to Org Charts Potential Leader Bench!` : `Removed ${s.name} from Potential Leader Bench.`);
+    }
+
+    function openTeacherDigestModal(roomId) {
+      const room = getRoom(roomId);
+      const stus = state.students.filter(s => s.classroomId === roomId);
+      const pres = stus.filter(s => s.attendance[9]);
+      const flagged = stus.map(s => ({ s, st: getStats(s) })).filter(r => ['red','orange','yellow'].includes(r.st.flag));
+      const newKids = stus.filter(s => s.status === 'new' || s.firstSeenDate >= '2026-11-15');
+      openModal(`
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="bg-indigo-600 text-white px-5 py-4 flex justify-between items-start">
+              <div>
+                <p class="text-[10px] uppercase tracking-widest text-indigo-200 font-bold">Single-Classroom Teacher Digest</p>
+                <h3 class="font-bold text-lg">${room.name}</h3>
+                <p class="text-xs text-indigo-100">To: ${room.lead} (${room.email}) • Only shows this room</p>
+              </div>
+              <button onclick="closeModal()" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 text-xs">
+              <div class="grid grid-cols-2 gap-3">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="text-slate-500">Present Dec 6</p><p class="text-xl font-extrabold text-slate-900">${pres.length} students</p></div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="text-slate-500">New Guests to Greet</p><p class="text-xl font-extrabold text-sky-600">${newKids.length}</p></div>
+              </div>
+              <div>
+                <p class="font-bold uppercase text-[10px] text-rose-700 mb-1.5">Students Flagged Below 60% (${flagged.length})</p>
+                <div class="space-y-1.5">${flagged.map(f => `<div class="flex justify-between p-2 rounded-lg bg-slate-50 border border-slate-100"><span class="font-semibold">${f.s.name}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${f.st.badge}">${f.st.label} (${f.st.present}/10)</span></div>`).join('') || '<p class="text-slate-400">None this week!</p>'}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function renderPrintSub() {
+      const room = getRoom(state.printRoomId);
+      const stus = state.students.filter(s => s.classroomId === room.id).sort((a, b) => a.name.localeCompare(b.name));
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3.5 rounded-2xl border border-slate-200">
+            <select onchange="state.printRoomId=this.value; renderApp();" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-800">
+              ${state.classrooms.map(c => `<option value="${c.id}" ${c.id===room.id?'selected':''}>${c.name} (${c.lead})</option>`).join('')}
+            </select>
+            <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="printer" class="w-4 h-4"></i> Print Scanner-Ready Sheet
+            </button>
+          </div>
+
+          <div id="printable-roll-sheet" class="bg-white border-2 border-slate-900 p-6 max-w-2xl mx-auto shadow-sm rounded-sm">
+            <div class="flex justify-between items-start border-b-2 border-slate-900 pb-3 mb-4">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">New Hope Baptist Church • ${room.hour}</p>
+                <h3 class="text-xl font-extrabold text-slate-900">${room.name}</h3>
+                <p class="text-xs text-slate-700 font-medium">Lead: ${room.lead} • Sunday, Dec 13, 2026</p>
+              </div>
+              <div class="border-2 border-slate-900 px-2 py-1 text-[10px] font-mono font-bold">ROLL-${room.id.toUpperCase()}</div>
+            </div>
+            <div class="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+              ${stus.map(s => `
+                <div class="flex items-center gap-2 py-1 border-b border-slate-200">
+                  <span class="w-4 h-4 border-2 border-slate-900 shrink-0"></span>
+                  <span class="font-semibold text-slate-900 truncate">${s.name}</span>
+                  ${(s.status==='new'||s.firstSeenDate>='2026-11-15') ? `<span class="px-1 text-[9px] font-bold border border-slate-800">(New)</span>` : ''}
+                </div>
+              `).join('')}
+            </div>
+            <div class="mt-6 pt-3 border-t-2 border-slate-900 space-y-2.5">
+              <p class="text-[10px] font-bold uppercase text-slate-800">Walk-In Visitors (Please also collect Visitor Card)</p>
+              ${[1,2,3].map(n => `
+                <div class="flex items-end gap-2 text-[10px] text-slate-500">
+                  <span class="font-bold text-slate-900">${n}.</span>
+                  <div class="flex-1 border-b border-slate-400 pb-0.5">Student Name</div>
+                  <div class="w-32 border-b border-slate-400 pb-0.5">Parent Name</div>
+                  <div class="w-28 border-b border-slate-400 pb-0.5">Parent Phone</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. MODULE 2: REUSABLE PROCESSES HUB (FOLLOW-UP + 3-TRACK BAPTISM)
+    // =========================================================================
+    function renderProcessesModule() {
+      const sub = state.subTabs.processes;
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Reusable Processes Hub</h2>
+              <p class="text-xs text-slate-500">Manual human outreach • Automated routing & overdue protection across the whole church</p>
+            </div>
+            <div class="inline-flex p-1 rounded-xl bg-slate-200/70 self-start">
+              ${[
+                { id: 'followup', label: `Guest Follow-Up (${state.followUps.length})` },
+                { id: 'baptism', label: `Baptism (${state.baptisms.length})` },
+                { id: 'templates', label: '+ Add Process' }
+              ].map(t => `
+                <button onclick="switchSubTab('processes','${t.id}')" class="px-3 py-2 rounded-lg text-xs font-semibold transition-all ${sub === t.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}">${t.label}</button>
+              `).join('')}
+            </div>
+          </div>
+          ${sub === 'followup' ? renderFollowUpSub() : sub === 'baptism' ? renderBaptismSub() : renderProcessTemplatesSub()}
+        </div>
+      `;
+    }
+
+    function renderFollowUpSub() {
+      const groups = [
+        { key: 'overdue', title: 'OVERDUE — Stays Pinned Until Contacted', badge: 'bg-rose-100 text-rose-700', items: state.followUps.filter(f => f.step === 'overdue'), red: true },
+        { key: 1, title: 'Step 1 — Week 1 Welcome (Due Thursday)', badge: 'bg-sky-100 text-sky-800', items: state.followUps.filter(f => f.step === 1) },
+        { key: 2, title: 'Step 2 — Week 2 Check-In (Due Thursday)', badge: 'bg-indigo-100 text-indigo-800', items: state.followUps.filter(f => f.step === 2) },
+        { key: 3, title: 'Step 3 — Week 3 Follow-Up (Due Thursday)', badge: 'bg-emerald-100 text-emerald-800', items: state.followUps.filter(f => f.step === 3) }
+      ];
+      return `
+        <div class="space-y-5">
+          ${groups.map(g => (g.key === 'overdue' && g.items.length === 0) ? '' : `
+            <section class="space-y-2.5">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-lg text-xs font-bold ${g.badge}">${g.items.length}</span>
+                <h3 class="text-xs sm:text-sm font-bold text-slate-900">${g.title}</h3>
+              </div>
+              ${g.items.length === 0 ? `<div class="p-4 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400 text-center bg-white/60">All caught up!</div>` : g.items.map(f => `
+                <div class="bg-white rounded-2xl border ${g.red ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200'} p-4 shadow-sm space-y-3">
+                  <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <h4 class="font-bold text-slate-900">${f.studentNames.join(' & ')}</h4>
+                        ${f.siblingsGrouped ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">Siblings Grouped — 1 Text</span>` : ''}
+                        ${f.step === 'overdue' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">${f.daysOverdue}d Overdue</span>` : ''}
+                      </div>
+                      <p class="text-[11px] text-slate-500 mt-0.5">${f.classroomIds.map(id => getRoom(id).name).join(' & ')} • First Visited: ${f.firstVisited}</p>
+                    </div>
+                    <div class="sm:text-right text-xs">
+                      <p class="font-semibold text-slate-800">Parent: ${f.parentName}</p>
+                      <p class="font-mono text-indigo-600 font-semibold">${f.parentPhone}</p>
+                    </div>
+                  </div>
+                  <input type="text" value="${f.note.replace(/"/g,'&quot;')}" onchange="const x=state.followUps.find(i=>i.id==='${f.id}'); if(x) x.note=this.value;" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+                  <div class="flex flex-wrap gap-2">
+                    <a href="sms:${f.parentPhone.replace(/[^0-9]/g,'')}" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Text Parent</a>
+                    <button onclick="advanceFollowUp('${f.id}')" class="sm:ml-auto px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                      Mark Contacted → ${f.step === 3 ? 'Complete' : f.step === 2 ? 'Step 3' : 'Step 2'}
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </section>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function advanceFollowUp(id) {
+      const idx = state.followUps.findIndex(f => f.id === id);
+      if (idx === -1) return;
+      const item = state.followUps[idx];
+      if (item.step === 'overdue' || item.step === 1) { item.step = 2; item.daysOverdue = 0; showToast(`${item.studentNames.join(' & ')} moved to Step 2`); }
+      else if (item.step === 2) { item.step = 3; showToast(`${item.studentNames.join(' & ')} moved to Step 3`); }
+      else { state.followUps.splice(idx, 1); state.completedFollowUps.unshift(item); showToast(`${item.studentNames.join(' & ')} completed follow-up!`); }
+      renderApp();
+    }
+
+    function renderBaptismSub() {
+      const filtered = state.baptismFilter === 'all' ? state.baptisms : state.baptisms.filter(b => b.track === state.baptismFilter);
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5">
+              ${[
+                { id: 'all', l: 'All Tracks' },
+                { id: 'student', l: 'Student (Alex)' },
+                { id: 'adult', l: 'Adult Pastor' },
+                { id: 'kids', l: 'Kids (Kerry)' }
+              ].map(t => `
+                <button onclick="state.baptismFilter='${t.id}'; renderApp();" class="px-3 py-1.5 rounded-full text-xs font-bold border ${state.baptismFilter===t.id?'bg-[#0F172A] text-white border-[#0F172A]':'bg-white text-slate-600 border-slate-200'}">${t.l}</button>
+              `).join('')}
+            </div>
+            <button onclick="openSubmitBaptismModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm inline-flex items-center gap-1.5 self-start">
+              <i data-lucide="plus" class="w-4 h-4"></i> Submit Baptism Interest
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${filtered.map(b => {
+              const cfg = BAPTISM_STEPS[b.track];
+              const stepText = cfg.steps[b.step - 1] || 'Baptized!';
+              const isDone = b.step > cfg.steps.length;
+              return `
+                <div class="bg-white rounded-2xl border ${b.overdue ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200'} p-4 shadow-sm space-y-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <h4 class="font-bold text-slate-900">${b.name}</h4>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-${cfg.color}-50 text-${cfg.color}-700 border border-${cfg.color}-200">${cfg.label}</span>
+                        ${b.overdue ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Overdue</span>` : ''}
+                      </div>
+                      <p class="text-[11px] text-slate-500 mt-0.5">Lead: ${cfg.lead} • Target: <strong class="text-slate-700">${b.targetDate}</strong></p>
+                    </div>
+                    <span class="text-xs font-extrabold text-indigo-600 shrink-0">${isDone ? '✓ Done' : `Step ${b.step}/${cfg.steps.length}`}</span>
+                  </div>
+
+                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                    <p class="text-[10px] font-bold uppercase text-slate-400">Current Action</p>
+                    <p class="font-semibold text-slate-800 mt-0.5">${stepText}</p>
+                    <p class="text-[11px] text-slate-500 mt-1">${b.note}</p>
+                  </div>
+
+                  <div class="flex items-center justify-between gap-2 text-xs pt-1">
+                    <a href="sms:${b.phone.replace(/[^0-9]/g,'')}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold inline-flex items-center gap-1.5">
+                      <i data-lucide="phone" class="w-3.5 h-3.5"></i> ${b.contactName}
+                    </a>
+                    ${!isDone ? `
+                      <button onclick="advanceBaptism('${b.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                        Mark Step Done →
+                      </button>
+                    ` : `<span class="text-emerald-600 font-bold">✓ Baptized!</span>`}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function advanceBaptism(id) {
+      const b = state.baptisms.find(x => x.id === id);
+      if (!b) return;
+      b.step++; b.overdue = false;
+      renderApp();
+      showToast(`Advanced ${b.name} in ${BAPTISM_STEPS[b.track].label}!`);
+    }
+
+    function openSubmitBaptismModal() {
+      openModal(`
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onsubmit="event.preventDefault(); submitBaptismInterest();" class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+              <h3 class="font-bold text-slate-900 text-sm">Submit Baptism Interest (Any Church Leader)</h3>
+              <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-200"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+              <div><label class="block font-semibold text-slate-700 mb-1">Person's Name</label><input id="bap-name" required placeholder="e.g. Caleb Martin" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Age Group / Auto-Routed Track</label>
+                <select id="bap-track" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold">
+                  <option value="student">Student → Routes to Alex Edwards (4 Steps)</option>
+                  <option value="adult">Adult → Routes to Adult Pastor (3 Steps)</option>
+                  <option value="kids">Kids → Routes to Kerry, Kids Director (3 Steps)</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="block font-semibold text-slate-700 mb-1">Contact / Parent Name</label><input id="bap-contact" required placeholder="Lisa Martin" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+                <div><label class="block font-semibold text-slate-700 mb-1">Phone</label><input id="bap-phone" required placeholder="770-555-0192" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+              </div>
+              <div><label class="block font-semibold text-slate-700 mb-1">Notes</label><input id="bap-note" placeholder="Spoke after service, excited for Dec 27" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600">Cancel</button>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Auto-Route to Track</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function submitBaptismInterest() {
+      const name = document.getElementById('bap-name').value.trim();
+      const track = document.getElementById('bap-track').value;
+      const contactName = document.getElementById('bap-contact').value.trim();
+      const phone = document.getElementById('bap-phone').value.trim();
+      const note = document.getElementById('bap-note').value.trim() || 'Submitted via New Hope OS.';
+      state.baptisms.unshift({ id: 'b_' + Date.now(), name, track, step: 1, overdue: false, targetDate: 'Dec 27, 2026', contactName, phone, note });
+      closeModal();
+      renderApp();
+      showToast(`${name} auto-routed to ${BAPTISM_STEPS[track].label} Step 1!`);
+    }
+
+    function renderProcessTemplatesSub() {
+      return `
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 text-sm">Reusable Process Engine</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Add new church-wide workflows in seconds without writing new code.</p>
+            </div>
+            <button onclick="openNewProcessModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold shrink-0">+ New Process Template</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.customProcesses.map(cp => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+                <div class="flex justify-between items-center">
+                  <h4 class="font-bold text-slate-900 text-sm">${cp.name}</h4>
+                  <span class="text-[11px] font-semibold text-indigo-600">Owner: ${cp.owner}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${cp.steps.map((st, i) => `<span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-700">${i+1}. ${st}</span>`).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function openNewProcessModal() {
+      openModal(`
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onsubmit="event.preventDefault(); addCustomProcess();" class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+              <h3 class="font-bold text-slate-900 text-sm">Create Reusable Process Template</h3>
+              <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-200"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+              <div><label class="block font-semibold mb-1">Process Name</label><input id="cp-name" required placeholder="e.g. Small Group Leader Onboarding" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+              <div><label class="block font-semibold mb-1">Ministry Owner</label><input id="cp-owner" required placeholder="e.g. Alex Edwards" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+              <div><label class="block font-semibold mb-1">Steps (comma-separated)</label><input id="cp-steps" required value="Initial Reach Out, Coffee Meeting, Training Video, Launch Group" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600">Cancel</button>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Save Process</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function addCustomProcess() {
+      const name = document.getElementById('cp-name').value.trim();
+      const owner = document.getElementById('cp-owner').value.trim();
+      const steps = document.getElementById('cp-steps').value.split(',').map(s => s.trim()).filter(Boolean);
+      state.customProcesses.unshift({ id: 'cp_' + Date.now(), name, owner, steps });
+      closeModal(); renderApp(); showToast(`Created "${name}" process template!`);
+    }
+
+    // =========================================================================
+    // 7. MODULE 3: MASTER CALENDAR + AUTO-PROMOTION CALENDAR (2-WK BASELINE)
+    // =========================================================================
+    function renderCalendarModule() {
+      const sub = state.subTabs.calendar;
+      const pendingCount = state.events.filter(e => e.status === 'pending').length;
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Church Calendar & Auto-Promo</h2>
+              <p class="text-xs text-slate-500">Real Dec 2026 – Jan 2027 New Hope Schedule • Pending Approvals & 2-Week Social Baseline</p>
+            </div>
+            <div class="inline-flex p-1 rounded-xl bg-slate-200/70 self-start">
+              <button onclick="switchSubTab('calendar','master')" class="px-3.5 py-2 rounded-lg text-xs font-semibold ${sub==='master'?'bg-white text-slate-900 shadow-sm':'text-slate-600'}">Master Calendar ${pendingCount?`(${pendingCount} Pending)`:''}</button>
+              <button onclick="switchSubTab('calendar','promo')" class="px-3.5 py-2 rounded-lg text-xs font-semibold ${sub==='promo'?'bg-white text-slate-900 shadow-sm':'text-slate-600'}">Auto-Promo (2-Wk)</button>
+            </div>
+          </div>
+          ${sub === 'master' ? renderMasterCalSub() : renderPromoCalSub()}
+        </div>
+      `;
+    }
+
+    function renderMasterCalSub() {
+      const monthEvents = state.events.filter(e => {
+        if (!e.date.startsWith(state.calMonth)) return false;
+        if (state.calStatusFilter !== 'all' && e.status !== state.calStatusFilter) return false;
+        if (state.calRoomFilter !== 'all' && !e.room.toLowerCase().includes(state.calRoomFilter.toLowerCase())) return false;
+        return true;
+      }).sort((a, b) => a.date.localeCompare(b.date));
+
+      const isDec = state.calMonth === '2026-12';
+      const daysInMonth = 31;
+      const firstDayOffset = isDec ? 2 : 5; // Dec 1 2026 = Tue (2), Jan 1 2027 = Fri (5)
+
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex flex-wrap items-center gap-2">
+              <select onchange="state.calMonth=this.value; renderApp();" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
+                <option value="2026-12" ${isDec?'selected':''}>December 2026</option>
+                <option value="2027-01" ${!isDec?'selected':''}>January 2027</option>
+              </select>
+              <select onchange="state.calStatusFilter=this.value; renderApp();" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold">
+                <option value="all" ${state.calStatusFilter==='all'?'selected':''}>All Statuses</option>
+                <option value="approved" ${state.calStatusFilter==='approved'?'selected':''}>Approved Only</option>
+                <option value="pending" ${state.calStatusFilter==='pending'?'selected':''}>Pending Requests</option>
+              </select>
+              <div class="inline-flex rounded-xl border border-slate-200 overflow-hidden text-xs">
+                <button onclick="state.calViewMode='grid'; renderApp();" class="px-3 py-2 font-semibold ${state.calViewMode==='grid'?'bg-[#0F172A] text-white':'bg-white text-slate-600'}">Grid</button>
+                <button onclick="state.calViewMode='list'; renderApp();" class="px-3 py-2 font-semibold ${state.calViewMode==='list'?'bg-[#0F172A] text-white':'bg-white text-slate-600'}">List</button>
+              </div>
+            </div>
+            <button onclick="openRequestEventModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm inline-flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i> Request Event
+            </button>
+          </div>
+
+          ${state.calViewMode === 'grid' ? `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+              <div class="min-w-[680px]">
+                <div class="grid grid-cols-7 bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500 text-center py-2">
+                  <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                </div>
+                <div class="grid grid-cols-7 divide-x divide-y divide-slate-100">
+                  ${Array(firstDayOffset).fill('<div class="min-h-[92px] bg-slate-50/50"></div>').join('')}
+                  ${Array.from({ length: daysInMonth }, (_, i) => {
+                    const dayNum = i + 1;
+                    const iso = `${state.calMonth}-${String(dayNum).padStart(2, '0')}`;
+                    const dayEvs = monthEvents.filter(e => e.date === iso);
+                    return `
+                      <div class="min-h-[92px] p-1.5 space-y-1">
+                        <span class="text-[11px] font-bold ${iso==='2026-12-10'?'px-1.5 py-0.5 rounded-full bg-indigo-600 text-white':'text-slate-500'}">${dayNum}</span>
+                        ${dayEvs.map(e => `
+                          <button onclick="openEventDetailModal('${e.id}')" class="w-full text-left px-1.5 py-1 rounded-md text-[10px] font-semibold leading-tight block truncate transition-colors ${e.status==='pending' ? 'bg-slate-100 text-slate-700 border border-dashed border-amber-500 hover:bg-amber-50' : 'bg-indigo-50 text-indigo-900 border border-indigo-100 hover:bg-indigo-100'}">
+                            ${e.status==='pending' ? '⏳ ' : ''}${e.name}
+                          </button>
+                        `).join('')}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          ` : `
+            <div class="space-y-2.5">
+              ${monthEvents.map(e => `
+                <div onclick="openEventDetailModal('${e.id}')" class="cursor-pointer bg-white rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${e.status==='pending' ? 'border-2 border-dashed border-amber-400 bg-amber-50/30' : 'border border-slate-200'}">
+                  <div class="flex items-start gap-3">
+                    <div class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-center min-w-[54px]">
+                      <p class="text-[10px] font-bold uppercase text-slate-500">${formatShortDate(e.date).split(' ')[0]}</p>
+                      <p class="text-sm font-extrabold text-slate-900">${formatShortDate(e.date).split(' ')[1]}</p>
+                    </div>
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <h4 class="font-bold text-slate-900 text-sm">${e.name}</h4>
+                        ${e.status==='pending' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Pending Approval</span>` : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">Confirmed</span>`}
+                      </div>
+                      <p class="text-xs text-slate-500 mt-0.5">${e.start}–${e.end} • ${e.room} • Owner: ${e.owner}</p>
+                    </div>
+                  </div>
+                  ${e.status==='pending' ? `<span class="text-xs font-bold text-amber-700 shrink-0">Tap to Approve →</span>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function openEventDetailModal(evId) {
+      const e = state.events.find(x => x.id === evId);
+      if (!e) return;
+      openModal(`
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 ${e.status==='pending'?'bg-amber-50 border-b border-amber-200':'bg-slate-50 border-b border-slate-200'} flex justify-between items-start">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider ${e.status==='pending'?'text-amber-700':'text-emerald-700'}">${e.status==='pending'?'⏳ Pending Calendar Gatekeeper Approval':'✓ Confirmed Church Event'}</span>
+                <h3 class="font-bold text-slate-900 text-base mt-0.5">${e.name}</h3>
+              </div>
+              <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-black/5"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-5 space-y-2.5 text-xs text-slate-700">
+              <p><strong>Date:</strong> ${e.date} (${e.start} – ${e.end})</p>
+              <p><strong>Room / Location:</strong> ${e.room}</p>
+              <p><strong>Owner:</strong> ${e.owner}</p>
+              <p><strong>Auto-Promo (2-Wk Baseline):</strong> ${e.promo ? `Yes — Promo starts ${formatShortDate(minus14Days(e.date))}` : 'No'}</p>
+            </div>
+            ${e.status === 'pending' ? `
+              <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button onclick="closeModal(); showToast('Sent revision request to event submitter.');" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700">Request Changes</button>
+                <button onclick="approveEvent('${e.id}')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Approve Event & Spawn Promo</button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `);
+    }
+
+    function approveEvent(evId) {
+      const e = state.events.find(x => x.id === evId);
+      if (!e) return;
+      e.status = 'approved';
+      closeModal();
+      renderApp();
+      showToast(`Approved "${e.name}"! Auto-Promo scheduled for ${formatShortDate(minus14Days(e.date))}.`);
+    }
+
+    function openRequestEventModal() {
+      openModal(`
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onsubmit="event.preventDefault(); submitEventRequest();" class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+              <h3 class="font-bold text-slate-900 text-sm">Request Church Calendar Event</h3>
+              <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-200"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+              <div><label class="block font-semibold mb-1">Event Name</label><input id="req-name" required placeholder="e.g. Student Worship Night" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="block font-semibold mb-1">Date</label><input id="req-date" type="date" value="2026-12-29" required class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+                <div><label class="block font-semibold mb-1">Room</label><input id="req-room" value="Student Auditorium" required class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="block font-semibold mb-1">Start / End</label><input id="req-time" value="6:00pm–8:00pm" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+                <div><label class="block font-semibold mb-1">Owner</label><input id="req-owner" value="Zak Begle / Alex" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+              </div>
+              <label class="flex items-center gap-2 font-semibold text-indigo-700 cursor-pointer pt-1">
+                <input id="req-promo" type="checkbox" checked class="rounded" />
+                Needs Social Media Promo (auto-schedules 2 weeks prior)
+              </label>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600">Cancel</button>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Submit & Send Approval Email</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function submitEventRequest() {
+      const name = document.getElementById('req-name').value.trim();
+      const date = document.getElementById('req-date').value;
+      const room = document.getElementById('req-room').value.trim();
+      const time = document.getElementById('req-time').value.trim().split('–');
+      const owner = document.getElementById('req-owner').value.trim();
+      const promo = document.getElementById('req-promo').checked;
+      state.events.push({ id: 'ev_' + Date.now(), date, name, start: time[0] || '6:00pm', end: time[1] || '8:00pm', room, owner, status: 'pending', promo });
+      state.calMonth = date.slice(0, 7);
+      closeModal(); renderApp();
+      showToast(`Event requested in Pending state! Approval email sent to Vickie / Ellis.`);
+    }
+
+    function renderPromoCalSub() {
+      const promoItems = state.events
+        .filter(e => e.status === 'approved' && e.promo)
+        .map(e => ({ event: e, promoDate: minus14Days(e.date) }))
+        .sort((a, b) => a.promoDate.localeCompare(b.promoDate));
+
+      return `
+        <div class="space-y-4">
+          <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-xs text-indigo-900 flex items-start gap-3">
+            <i data-lucide="megaphone" class="w-5 h-5 text-indigo-600 shrink-0 mt-0.5"></i>
+            <div>
+              <p class="font-bold">Auto-Generated 2-Week Promotion Calendar</p>
+              <p class="text-indigo-700 mt-0.5">Shows <strong>only when to start promoting</strong> (Event Date minus 14 days)—events themselves stay on the Master Calendar. Approving a Pending event automatically adds its promo launch here.</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            ${promoItems.map(({ event, promoDate }) => {
+              const chk = state.promoChecklist[event.id] || { graphic: false, ig: false, slide: false, text: false };
+              return `
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div class="flex items-start gap-3">
+                    <div class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-center min-w-[68px]">
+                      <p class="text-[9px] uppercase font-bold text-indigo-200">Launch</p>
+                      <p class="text-xs font-extrabold">${formatShortDate(promoDate)}</p>
+                    </div>
+                    <div>
+                      <h4 class="font-bold text-slate-900 text-sm">Start Promoting: ${event.name}</h4>
+                      <p class="text-xs text-slate-500 mt-0.5">Event Date: <strong class="text-slate-700">${formatShortDate(event.date)}</strong> • Owner: ${event.owner}</p>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-2 text-[11px]">
+                    ${[
+                      { k: 'graphic', l: 'Graphic' }, { k: 'ig', l: 'IG Post' },
+                      { k: 'slide', l: 'Sunday Slide' }, { k: 'text', l: 'Parent Text' }
+                    ].map(c => `
+                      <button onclick="togglePromoCheck('${event.id}','${c.k}')" class="px-2.5 py-1.5 rounded-lg font-semibold border transition-colors ${chk[c.k] ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-slate-50 text-slate-600 border-slate-200'}">
+                        ${chk[c.k] ? '✓ ' : ''}${c.l}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function togglePromoCheck(evId, key) {
+      if (!state.promoChecklist[evId]) state.promoChecklist[evId] = { graphic: false, ig: false, slide: false, text: false };
+      state.promoChecklist[evId][key] = !state.promoChecklist[evId][key];
+      renderApp();
+    }
+
+    // =========================================================================
+    // 8. MODULE 4: ORG CHARTS (2027 STUDENT LEADERSHIP + 2027 FAMILY GROUPS)
+    // =========================================================================
+    function renderOrgModule() {
+      const sub = state.subTabs.org;
+      const bench = state.students.filter(s => s.potentialLeader);
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">2027 Ministry Org Charts</h2>
+              <p class="text-xs text-slate-500">Directly linked to your 150-student Attendance Roll • Live gap tracking</p>
+            </div>
+            <div class="inline-flex p-1 rounded-xl bg-slate-200/70 self-start">
+              <button onclick="switchSubTab('org','leadership')" class="px-3.5 py-2 rounded-lg text-xs font-semibold ${sub==='leadership'?'bg-white text-slate-900 shadow-sm':'text-slate-600'}">2027 Student Leadership</button>
+              <button onclick="switchSubTab('org','familygroups')" class="px-3.5 py-2 rounded-lg text-xs font-semibold ${sub==='familygroups'?'bg-white text-slate-900 shadow-sm':'text-slate-600'}">2027 Family Group Chart</button>
+            </div>
+          </div>
+
+          <!-- Potential Leader Bench -->
+          <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+                <i data-lucide="star" class="w-4 h-4 text-amber-500"></i> Potential Leaders Tagged from Attendance Roll (${bench.length})
+              </h3>
+              <button onclick="switchTab('attendance'); switchSubTab('attendance','dashboard');" class="text-[11px] font-bold text-amber-800 underline">Tag more in Attendance →</button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${bench.map(s => `
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-xs shadow-sm">
+                  <span class="font-bold text-slate-800">${s.name}</span>
+                  <button onclick="openAddFromRollModal(null, '${s.name}')" class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-bold hover:bg-indigo-700">Assign to Team</button>
+                </div>
+              `).join('') || '<p class="text-xs text-amber-800">No students tagged yet.</p>'}
+            </div>
+          </div>
+
+          ${sub === 'leadership' ? renderLeadershipOrgSub() : renderFamilyGroupOrgSub()}
+        </div>
+      `;
+    }
+
+    function renderLeadershipOrgSub() {
+      return `
+        <div class="space-y-4">
+          <!-- Top Hierarchy -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto">
+            <div class="bg-[#0F172A] text-white rounded-2xl p-4 text-center shadow-sm">
+              <p class="text-[10px] uppercase tracking-widest text-indigo-300 font-bold">Ministry Leader • Student Pastor</p>
+              <p class="text-base font-extrabold mt-0.5">Alex Edwards</p>
+            </div>
+            <div class="bg-indigo-600 text-white rounded-2xl p-4 text-center shadow-sm">
+              <p class="text-[10px] uppercase tracking-widest text-indigo-200 font-bold">TTOSL Director</p>
+              <p class="text-base font-extrabold mt-0.5">Zak Begle</p>
+            </div>
+          </div>
+
+          <!-- 9 Student Leadership Teams -->
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${state.orgTeams.map(t => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between space-y-3">
+                <div class="space-y-2.5">
+                  <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
+                    <div>
+                      <h4 class="font-bold text-slate-900 text-sm">${t.name}</h4>
+                      <p class="text-[11px] text-slate-500">Coord: <strong class="text-slate-700">${t.coord}</strong></p>
+                    </div>
+                    <button onclick="openAddFromRollModal('${t.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold shrink-0">+ Add from Roll</button>
+                  </div>
+
+                  <div class="text-xs">
+                    <span class="text-[10px] font-bold uppercase text-slate-400">Team Leader:</span>
+                    ${t.leadGap
+                      ? `<span class="ml-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px]">NEED HELP</span>`
+                      : `<span class="ml-1 font-bold text-slate-900">${t.lead}</span>`
+                    }
+                  </div>
+
+                  <div>
+                    <p class="text-[10px] font-bold uppercase text-slate-400 mb-1">Team Members (${t.members.length})</p>
+                    <div class="flex flex-wrap gap-1">
+                      ${t.members.map(m => m === 'NEED HELP'
+                        ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px]">NEED HELP</span>`
+                        : `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-medium">${m}</span>`
+                      ).join('')}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="pt-2.5 border-t border-slate-100">
+                  <p class="text-[10px] font-bold uppercase text-indigo-600 mb-1">Next Year Leader Options</p>
+                  <div class="flex flex-wrap gap-1">
+                    ${t.nextYr.map(n => `<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-100 text-[10px] font-semibold">${n}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function openAddFromRollModal(teamId, prefilledStudent = '') {
+      const targetTeamId = teamId || state.orgTeams[0].id;
+      openModal(`
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onsubmit="event.preventDefault(); commitAddFromRoll();" class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+              <h3 class="font-bold text-slate-900 text-sm">Add Student from Attendance Roll</h3>
+              <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-200"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+              <div>
+                <label class="block font-semibold mb-1">Select Team</label>
+                <select id="org-team-sel" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold">
+                  ${state.orgTeams.map(t => `<option value="${t.id}" ${t.id===targetTeamId?'selected':''}>${t.name}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Pick Student from 150-Student Roll</label>
+                <select id="org-stu-sel" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold">
+                  ${state.students.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(s => `<option value="${s.name}" ${s.name===prefilledStudent?'selected':''}>${s.name} (${getRoom(s.classroomId).name})</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Role Slot</label>
+                <select id="org-role-sel" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold">
+                  <option value="member">Team Member</option>
+                  <option value="nextYr">Next Year Leader Option</option>
+                </select>
+              </div>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600">Cancel</button>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Add to Org Chart</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function commitAddFromRoll() {
+      const tid = document.getElementById('org-team-sel').value;
+      const stu = document.getElementById('org-stu-sel').value;
+      const role = document.getElementById('org-role-sel').value;
+      const team = state.orgTeams.find(t => t.id === tid);
+      if (team) {
+        if (role === 'member') {
+          team.members = team.members.filter(m => m !== 'Open' && m !== 'More roles?');
+          if (!team.members.includes(stu)) team.members.push(stu);
+        } else {
+          team.nextYr = team.nextYr.filter(m => m !== 'Open');
+          if (!team.nextYr.includes(stu)) team.nextYr.push(stu);
+        }
+      }
+      closeModal(); renderApp(); showToast(`Added ${stu} to ${team.name}!`);
+    }
+
+    function renderFamilyGroupOrgSub() {
+      const hours = ['Early Bird Special (10:00–11:10 AM)', '2nd Round (11:15 AM–12:25 PM)'];
+      return `
+        <div class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-[#0F172A] text-white rounded-2xl p-3.5 text-center"><p class="text-[10px] uppercase text-indigo-300 font-bold">Student Pastor</p><p class="font-extrabold">Alex Edwards</p></div>
+            <div class="bg-white border-2 border-dashed border-amber-300 rounded-2xl p-3.5 text-center"><p class="text-[10px] uppercase text-amber-700 font-bold">Family Groups Director</p><p class="font-extrabold text-slate-800">Open (?)</p></div>
+            <div class="bg-indigo-600 text-white rounded-2xl p-3.5 text-center"><p class="text-[10px] uppercase text-indigo-200 font-bold">Family Groups Coordinator</p><p class="font-extrabold">Zak Begle</p></div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            ${hours.map(h => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 border-b border-slate-100 pb-2">${h}</h3>
+                ${state.classrooms.filter(c => c.hour === h).map(c => `
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                    <div class="flex justify-between items-center">
+                      <span class="font-bold text-slate-900 text-sm">${c.name.split('—')[1].trim()}</span>
+                      <span class="text-xs font-semibold text-indigo-700">Lead: ${c.lead}</span>
+                    </div>
+                    <p class="text-xs text-slate-600">Team: ${c.team.includes('NEED HELP') ? c.team.replace('NEED HELP', '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px]">NEED HELP</span>') : c.team}</p>
+                  </div>
+                `).join('')}
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-slate-400">Working On — Alex</p><p class="text-xs text-slate-600 mt-1">Open recruitment slots for 2nd Round 9th–12th</p></div>
+            <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-emerald-700">New Leaders — Alex</p><p class="text-sm font-bold text-slate-900 mt-1">Skylar Iffland</p></div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. MODULE 5: EVENTS & REGISTRATION (ICE SKATING + WAIVER + PAYMENTS)
+    // =========================================================================
+    function renderEventsModule() {
+      const regs = state.iceSkatingRegistrants;
+      const waivers = regs.filter(r => r.waiver).length;
+      const paid = regs.filter(r => r.paid).length;
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Events & Registration</h2>
+              <p class="text-xs text-slate-500">Custom parent registration links, digital medical waivers & Stripe / Church App payments</p>
+            </div>
+            <button onclick="openParentRegistrationModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm inline-flex items-center gap-1.5 self-start">
+              <i data-lucide="external-link" class="w-4 h-4"></i> Preview Parent Registration Link
+            </button>
+          </div>
+
+          <!-- Active Events -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl border-2 border-indigo-200 p-5 shadow-sm space-y-3">
+              <div class="flex justify-between items-start">
+                <div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Registration Open</span>
+                  <h3 class="font-bold text-slate-900 text-base mt-1">Student Winter Ice Skating Night</h3>
+                  <p class="text-xs text-slate-500">Fri, Dec 18, 2026 • 6:00–9:00pm • $20/student</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-50"><p class="font-extrabold text-lg text-slate-900">${regs.length + 13}</p><p class="text-[10px] text-slate-500">Registered</p></div>
+                <div class="p-2.5 rounded-xl bg-emerald-50"><p class="font-extrabold text-lg text-emerald-700">${waivers + 12}</p><p class="text-[10px] text-emerald-700">Waivers Signed</p></div>
+                <div class="p-2.5 rounded-xl bg-indigo-50"><p class="font-extrabold text-lg text-indigo-700">${paid + 12}</p><p class="text-[10px] text-indigo-700">Paid</p></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">Early Bird Open</span>
+                <h3 class="font-bold text-slate-900 text-base mt-1">DNOW Weekend 2027</h3>
+                <p class="text-xs text-slate-500">Mar 5–7, 2027 • Host Homes & New Hope • $65/student</p>
+              </div>
+              <p class="text-xs text-slate-600">Includes T-Shirt Size, Host Home Preference, Medical Release Waiver & Stripe checkout.</p>
+            </div>
+          </div>
+
+          <!-- Live Registrant Roster -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 flex justify-between items-center">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Recent Ice Skating Registrants (Live)</h4>
+              <button onclick="openParentRegistrationModal()" class="text-xs font-bold text-indigo-600 hover:underline">+ Test Parent Signup</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-[10px] font-bold uppercase text-slate-500 border-b border-slate-200">
+                  <tr><th class="py-2.5 px-4">Student</th><th class="py-2.5 px-3">Skate Size</th><th class="py-2.5 px-3">Medical Waiver</th><th class="py-2.5 px-3">Payment</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${regs.map(r => `
+                    <tr>
+                      <td class="py-2.5 px-4"><p class="font-bold text-slate-900">${r.student} (${r.grade})</p><p class="text-[10px] text-slate-500">Parent: ${r.parent}</p></td>
+                      <td class="py-2.5 px-3 font-semibold text-slate-700">${r.skateSize}</td>
+                      <td class="py-2.5 px-3">${r.waiver ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px]">✓ Signed PDF</span>` : `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold text-[10px]">Missing</span>`}</td>
+                      <td class="py-2.5 px-3">${r.paid ? `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold text-[10px]">Paid (${r.method})</span>` : `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-bold text-[10px]">${r.method}</span>`}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openParentRegistrationModal() {
+      openModal(`
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+          <form onsubmit="event.preventDefault(); submitParentReg();" class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="bg-[#0F172A] text-white px-5 py-4 flex justify-between items-start">
+              <div>
+                <p class="text-[10px] uppercase tracking-widest text-indigo-300 font-bold">Public Parent Registration Link</p>
+                <h3 class="font-bold text-base">Student Winter Ice Skating Night</h3>
+                <p class="text-xs text-slate-300">Fri, Dec 18 • 6:00–9:00pm • $20.00 / student</p>
+              </div>
+              <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg bg-white/10"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-3.5 text-xs">
+              <div class="grid grid-cols-2 gap-2.5">
+                <div><label class="block font-semibold mb-1">Student Name</label><input id="reg-stu" required placeholder="e.g. Caleb Martin" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+                <div><label class="block font-semibold mb-1">Grade</label><select id="reg-grade" class="w-full px-3 py-2 rounded-xl border border-slate-200"><option>11th</option><option>12th</option><option>10th</option><option>9th</option><option>8th</option><option>7th</option><option>6th</option></select></div>
+                <div><label class="block font-semibold mb-1">Parent Name</label><input id="reg-par" required placeholder="Lisa Martin" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+                <div><label class="block font-semibold mb-1">Parent Phone</label><input id="reg-ph" required placeholder="770-555-0192" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-semibold mb-1">Skate Size</label>
+                  <select id="reg-size" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold">
+                    <option>Youth 4</option><option>Youth 5</option><option>Youth 6</option>
+                    <option>Women's 7</option><option>Women's 8</option><option>Men's 9</option><option selected>Men's 10</option><option>Men's 11</option><option>Men's 12</option><option>Men's 13</option>
+                  </select>
+                </div>
+                <div class="flex items-end pb-2">
+                  <label class="flex items-center gap-2 font-semibold cursor-pointer"><input type="checkbox" class="rounded" /> Bringing a Friend?</label>
+                </div>
+              </div>
+
+              <!-- Digital Medical Release -->
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                <p class="font-bold text-slate-900">Digital Medical Release & Liability Waiver</p>
+                <div class="h-16 overflow-y-auto bg-white p-2 rounded-lg border border-slate-200 text-[11px] text-slate-600">
+                  I, the undersigned legal parent/guardian, authorize New Hope Baptist Church Student Ministry leaders to seek emergency medical treatment if needed during the Student Winter Ice Skating Night on Dec 18, 2026, and release New Hope Baptist Church from liability.
+                </div>
+                <input id="reg-sig" required placeholder="Parent Typed Signature (Full Legal Name)" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-serif italic" />
+                <label class="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer">
+                  <input type="checkbox" required checked class="rounded" /> I confirm I am the legal parent/guardian.
+                </label>
+                <p class="text-[10px] text-slate-400">Archives immutable PDF w/ timestamp & IP audit trail.</p>
+              </div>
+
+              <!-- Payment Step -->
+              <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2">
+                <p class="font-bold text-indigo-900">Payment Method</p>
+                <select id="reg-pay" class="w-full px-3 py-2 rounded-lg border border-indigo-200 bg-white font-semibold">
+                  <option value="Stripe">Pay Online via Stripe ($20.00 + optional $0.90 fee coverage)</option>
+                  <option value="Church App">Pay via Existing Church App / Cash at Door</option>
+                </select>
+              </div>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600">Cancel</button>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Complete Registration & Sign Waiver</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function submitParentReg() {
+      const student = document.getElementById('reg-stu').value.trim();
+      const grade = document.getElementById('reg-grade').value;
+      const parent = document.getElementById('reg-par').value.trim();
+      const phone = document.getElementById('reg-ph').value.trim();
+      const skateSize = document.getElementById('reg-size').value;
+      const method = document.getElementById('reg-pay').value;
+      state.iceSkatingRegistrants.unshift({ id: 'reg_' + Date.now(), student, grade, parent, phone, skateSize, waiver: true, paid: method === 'Stripe', method });
+      closeModal(); renderApp();
+      showToast(`Registered ${student}! Waiver PDF archived & added to live Ice Skating roster.`);
+    }
+
+    // =========================================================================
+    // 10. MODULE 6: ASK CLAUDE (LIVE DATA-BACKED MINISTRY ANALYST)
+    // =========================================================================
+    const PRESET_PROMPTS = [
+      '11th & 12th Grade 10-week analysis (both hours)',
+      'List all Red & Orange flags with parent phones',
+      "Where are our 'NEED HELP' gaps on 2027 Org Charts?",
+      'What events need social media promo right now?',
+      'Who is in the Baptism pipeline for Dec 27?'
+    ];
+
+    function renderClaudeModule() {
+      return `
+        <div class="space-y-4 max-w-4xl mx-auto">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Ask Claude — Ministry Analyst</h2>
+            <p class="text-xs text-slate-500">Live queries across Attendance, 2027 Org Charts, Calendar/Promo & Baptism Pipeline</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            ${PRESET_PROMPTS.map(p => `
+              <button onclick="runClaude('${p.replace(/'/g,"\\'")}')" class="px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-700 hover:text-indigo-700 shadow-sm text-left">
+                ✨ ${p}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="space-y-3.5">
+            ${state.claudeMessages.map(m => m.role === 'user' ? `
+              <div class="flex justify-end"><div class="bg-indigo-600 text-white px-4 py-2.5 rounded-2xl rounded-br-sm text-xs sm:text-sm font-medium max-w-xl">${m.text}</div></div>
+            ` : `
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-start gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+                    <div class="text-xs sm:text-sm text-slate-700 leading-relaxed">${m.text}</div>
+                  </div>
+                  ${m.timing ? `<span class="text-[10px] font-mono text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">${m.timing}</span>` : ''}
+                </div>
+                ${m.report || ''}
+              </div>
+            `).join('')}
+          </div>
+
+          <form onsubmit="event.preventDefault(); const i=document.getElementById('cl-in'); if(i.value.trim()){ runClaude(i.value.trim()); i.value=''; }" class="flex gap-2 sticky bottom-20 lg:bottom-4 bg-white/95 backdrop-blur p-2 rounded-2xl border border-slate-200 shadow-lg">
+            <input id="cl-in" placeholder="Ask about attendance, org chart gaps, promo dates, or baptisms..." class="flex-1 px-3 py-2 text-xs sm:text-sm bg-transparent focus:outline-none" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Ask</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function runClaude(q) {
+      state.claudeMessages.push({ role: 'user', text: q });
+      const low = q.toLowerCase();
+      let text = '', report = '';
+
+      if (low.includes('need help') || low.includes('org') || low.includes('gap')) {
+        const teamGaps = state.orgTeams.filter(t => t.leadGap || t.members.includes('NEED HELP'));
+        const fgGaps = state.classrooms.filter(c => c.team.includes('NEED HELP'));
+        text = `Found <strong>${teamGaps.length} Student Leadership team gaps</strong> and <strong>${fgGaps.length} Family Group gaps</strong> marked <strong>NEED HELP</strong> on your 2027 Org Charts.`;
+        report = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-rose-50/60 border border-rose-200 space-y-1">
+              <p class="font-bold text-rose-800 uppercase text-[10px]">Student Leadership Gaps</p>
+              ${teamGaps.map(t => `<p>• <strong>${t.name}</strong> (${t.leadGap ? 'Needs Team Lead' : 'Needs Members'})</p>`).join('')}
+            </div>
+            <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200 space-y-1">
+              <p class="font-bold text-amber-900 uppercase text-[10px]">Family Group Gaps</p>
+              ${fgGaps.map(c => `<p>• <strong>${c.name}</strong> (Lead: ${c.lead})</p>`).join('')}
+            </div>
+          </div>
+        `;
+      } else if (low.includes('promo') || low.includes('social')) {
+        const active = state.events.filter(e => e.status === 'approved' && e.promo && minus14Days(e.date) >= '2026-12-01' && minus14Days(e.date) <= '2026-12-20');
+        text = `There are <strong>${active.length} approved events</strong> currently inside their 2-week social media promotion window right now.`;
+        report = `
+          <div class="space-y-1.5 text-xs">
+            ${active.map(e => `<div class="flex justify-between p-2.5 rounded-xl bg-indigo-50/50 border border-indigo-100"><span><strong>${e.name}</strong> (Event: ${formatShortDate(e.date)})</span><span class="font-bold text-indigo-700">Launch: ${formatShortDate(minus14Days(e.date))}</span></div>`).join('')}
+          </div>
+        `;
+      } else if (low.includes('baptism') || low.includes('dec 27')) {
+        const dec27 = state.baptisms.filter(b => b.targetDate.includes('Dec 27'));
+        text = `You have <strong>${state.baptisms.length} total candidates</strong> in the 3-Track Baptism Pipeline, with <strong>${dec27.length} targeting Baptism Sunday (Dec 27)</strong>.`;
+        report = `
+          <div class="overflow-x-auto border border-slate-200 rounded-xl text-xs">
+            <table class="w-full text-left"><thead class="bg-slate-50 text-[10px] uppercase text-slate-500"><tr><th class="p-2.5">Name</th><th class="p-2.5">Track</th><th class="p-2.5">Step</th><th class="p-2.5">Contact</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">${state.baptisms.map(b => `<tr><td class="p-2.5 font-bold">${b.name}</td><td class="p-2.5">${BAPTISM_STEPS[b.track].label}</td><td class="p-2.5">Step ${b.step}</td><td class="p-2.5">${b.contactName} (${b.phone})</td></tr>`).join('')}</tbody></table>
+          </div>
+        `;
+      } else if (low.includes('red') || low.includes('orange') || low.includes('flag')) {
+        const flagged = state.students.map(s => ({ s, st: getStats(s) })).filter(r => r.st.flag === 'red' || r.st.flag === 'orange').sort((a,b)=>a.st.present-b.st.present);
+        text = `Found <strong>${flagged.length} students</strong> in <strong>Red (≤30%)</strong> or <strong>Orange (≤45%)</strong> across all 6 classrooms over the past 10 weeks.`;
+        report = `
+          <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-60 overflow-y-auto text-xs">
+            <table class="w-full text-left"><thead class="bg-slate-50 text-[10px] uppercase text-slate-500 sticky top-0"><tr><th class="p-2.5">Student</th><th class="p-2.5">Room</th><th class="p-2.5">Flag</th><th class="p-2.5">Parent Phone</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">${flagged.map(f => `<tr><td class="p-2.5 font-bold">${f.s.name}</td><td class="p-2.5 text-slate-500">${getRoom(f.s.classroomId).name}</td><td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${f.st.badge}">${f.st.present}/10</span></td><td class="p-2.5">${f.s.parentName} • <a href="sms:${f.s.parentPhone.replace(/[^0-9]/g,'')}" class="text-indigo-600 font-mono">${f.s.parentPhone}</a></td></tr>`).join('')}</tbody></table>
+          </div>
+        `;
+      } else {
+        const pool = state.students.filter(s => s.classroomId === 'eb_1112' || s.classroomId === 'r2_1112');
+        const weekly = SUNDAYS.map((_, i) => pool.filter(s => s.attendance[i]).length);
+        const avg = Math.round(weekly.reduce((a,b)=>a+b,0)/10);
+        const slipping = pool.map(s => ({ s, st: getStats(s) })).filter(r => ['red','orange','yellow'].includes(r.st.flag));
+        text = `<strong>11th & 12th Grade Combined Analysis (Early Bird + 2nd Round):</strong> Averaging <strong>${avg} students/week</strong> across Bonner's & Tony Plunkett's rooms. <strong>${slipping.length} students</strong> are currently below 60% and ready for a parent check-in.`;
+        report = `
+          <div class="overflow-x-auto border border-slate-200 rounded-xl text-xs">
+            <table class="w-full text-left"><thead class="bg-slate-50 text-[10px] uppercase text-slate-500"><tr><th class="p-2.5">Student</th><th class="p-2.5">Hour</th><th class="p-2.5">Flag</th><th class="p-2.5">Parent Contact</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">${slipping.map(f => `<tr><td class="p-2.5 font-bold">${f.s.name}</td><td class="p-2.5 text-slate-500">${getRoom(f.s.classroomId).shortHour}</td><td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${f.st.badge}">${f.st.label}</span></td><td class="p-2.5">${f.s.parentName} • <a href="sms:${f.s.parentPhone.replace(/[^0-9]/g,'')}" class="text-indigo-600 font-mono">${f.s.parentPhone}</a></td></tr>`).join('')}</tbody></table>
+          </div>
+        `;
+      }
+
+      state.claudeMessages.push({ role: 'assistant', timing: 'SQL: 9ms | AI: 1.2s', text, report });
+      renderApp();
+    }
+
+    // =========================================================================
+    // 11. MAIN RENDER LOOP
+    // =========================================================================
+    function renderApp() {
+      renderNav();
+      const main = document.getElementById('main-view');
+      if (state.activeTab === 'attendance') main.innerHTML = renderAttendanceModule();
+      else if (state.activeTab === 'processes') main.innerHTML = renderProcessesModule();
+      else if (state.activeTab === 'calendar') main.innerHTML = renderCalendarModule();
+      else if (state.activeTab === 'org') main.innerHTML = renderOrgModule();
+      else if (state.activeTab === 'events') main.innerHTML = renderEventsModule();
+      else if (state.activeTab === 'claude') main.innerHTML = renderClaudeModule();
+      lucide.createIcons();
+    }
+
+    window.onload = function () { renderApp(); };
+  </script>
+</body>
+</html>
